@@ -57,7 +57,7 @@ export type Words<
 /**
  * A strongly-typed function to extract the words from a sentence.
  * @param sentence the sentence to extract the words from.
- * @returns an array of words in both type level and runtime.
+ * @returns an array of words in both type level and runtime, empty when the sentence has no words.
  * @example words('helloWorld') // ['hello', 'World']
  */
 export function words<T extends string>(sentence: T): Words<T> {
