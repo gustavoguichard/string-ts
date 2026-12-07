@@ -397,7 +397,11 @@ import { split } from 'string-ts'
 const str = 'hello-world'
 const result = split(str, '-')
 //    ^ ['hello', 'world']
+const trailing = split('hello-world-', '-')
+//    ^ ['hello', 'world', '']
 ```
+
+As in the native method, a delimiter at the end of the string leaves a trailing empty string. With a union of delimiters the result is the union of each split.
 
 ### startsWith
 
