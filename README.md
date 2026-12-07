@@ -259,7 +259,11 @@ import { endsWith } from 'string-ts'
 
 const result = endsWith('abc', 'c')
 //    ^ true
+const emptySearch = endsWith('abc', '', -1)
+//    ^ true
 ```
+
+A negative position is clamped to 0, like the native method, so only an empty search string matches.
 
 _See [`endsWithGuard`](#endswithguard) for a [type-guard](#type-guards) counterpart that narrows the input string instead of returning a boolean._
 

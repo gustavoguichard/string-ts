@@ -11,15 +11,26 @@ import type { StartsWith } from './starts-with.js'
 
 /**
  * Checks if a string ends with another string.
+ * A negative position is clamped to 0, like the native method, so only an
+ * empty search string can match: the result is `true` for `''` and `false`
+ * for any other search string, whatever the text is. When a position is
+ * given, each member of a union of texts is checked against its own length.
  * T: The string to check.
  * S: The string to check against.
  * P: The position the search should end.
+ * @example
+ * EndsWith<'abc', '', -1> // true
+ * EndsWith<'abc', 'a', -1> // false
  */
 export type EndsWith<
   T extends string,
   S extends string,
   P extends number | undefined = undefined,
-> = P extends number ? _EndsWith<T, S, P> : _EndsWithNoPosition<T, S>
+> = P extends number
+  ? T extends unknown
+    ? _EndsWith<T, S, P>
+    : never
+  : _EndsWithNoPosition<T, S>
 
 type _EndsWith<T extends string, S extends string, P extends number> = All<
   [IsStringLiteral<S>, IsNumberLiteral<P>]
@@ -32,7 +43,9 @@ type _EndsWith<T extends string, S extends string, P extends number> = All<
           : false
         : _EndsWithNoPosition<Slice<T, 0, P>, S> // Eg: EndsWith<`abc${string}xyz`, 'c', 3>
       : _EndsWithNoPosition<Slice<T, 0, P>, S> // P !== T.length, slice
-    : false // P is negative, false
+    : S extends ''
+      ? true
+      : false
   : boolean
 
 /** Overload of EndsWith without P */
@@ -45,9 +58,11 @@ type _EndsWithNoPosition<T extends string, S extends string> = StartsWith<
  * A strongly-typed version of `String.prototype.endsWith`.
  * @param text the string to search.
  * @param search the string to search with.
- * @param position the index the search should end at.
+ * @param position the index the search should end at. A negative position is
+ * clamped to 0, so only an empty search string matches.
  * @returns boolean, whether or not the text string ends with the search string.
  * @example endsWith('abc', 'c') // true
+ * @example endsWith('abc', '', -1) // true
  */
 export function endsWith<
   T extends string,
@@ -79,7 +94,8 @@ export type WhenEndsWith<
  * surface the literal `true`/`false`), trading that literal for narrowing.
  * @param text the string to search.
  * @param search the string to search with.
- * @param position the index the search should end at.
+ * @param position the index the search should end at. A negative position is
+ * clamped to 0, so only an empty search string matches.
  * @returns whether the text ends with the search string, narrowing `text`.
  * @example
  * declare const x: 'HouseCalendar' | 'HouseFirstReading'
