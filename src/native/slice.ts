@@ -11,9 +11,17 @@ export type Slice<
   T extends string,
   startIndex extends number = 0,
   endIndex extends number | undefined = undefined,
-> = endIndex extends number
-  ? _Slice<T, startIndex, endIndex>
-  : _SliceStart<T, startIndex>
+> = T extends unknown
+  ? endIndex extends number
+    ? _Slice<T, _ClampIndex<T, startIndex>, _ClampIndex<T, endIndex>>
+    : _SliceStart<T, _ClampIndex<T, startIndex>>
+  : never
+
+type _ClampIndex<T extends string, index extends number> = index extends unknown
+  ? IsStringLiteral<T> extends true
+    ? Math.GetPositiveIndex<T, index>
+    : index
+  : never
 
 /** Slice with startIndex and endIndex */
 type _Slice<
