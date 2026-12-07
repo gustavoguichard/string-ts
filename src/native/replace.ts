@@ -1,4 +1,5 @@
 import type { IsStringLiteral } from '../internal/literals.js'
+import type { ApplyReplacementPatterns } from '../internal/replacement.js'
 
 /**
  * Replaces the first occurrence of a string with another string.
@@ -13,7 +14,7 @@ export type Replace<
 > = lookup extends string
   ? IsStringLiteral<lookup | sentence | replacement> extends true
     ? sentence extends `${infer rest}${lookup}${infer rest2}`
-      ? `${rest}${replacement}${rest2}`
+      ? `${rest}${ApplyReplacementPatterns<replacement, lookup, rest, rest2>}${rest2}`
       : sentence
     : string
   : string // Regex used, can't preserve literal
