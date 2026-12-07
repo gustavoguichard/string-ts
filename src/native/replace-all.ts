@@ -21,7 +21,7 @@ export type ReplaceAll<
 /**
  * A strongly-typed version of `String.prototype.replaceAll`.
  * @param sentence the sentence to replace.
- * @param lookup the lookup string to be replaced.
+ * @param lookup the lookup string to be replaced. A string lookup is matched literally in every runtime, including the polyfill for runtimes older than ES2021.
  * @param replacement the replacement string.
  * @returns the replaced string in both type level and runtime.
  * @example replaceAll('hello world', 'l', '1') // 'he11o wor1d'
@@ -36,6 +36,14 @@ export function replaceAll<
     return sentence.replaceAll(lookup, replacement) as ReplaceAll<T, S, R>
   }
 
-  const regex = new RegExp(lookup, 'g')
+  const regex = isRegExp(lookup)
+    ? lookup.global
+      ? lookup
+      : new RegExp(lookup, `${lookup.flags}g`)
+    : new RegExp(String(lookup).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')
   return sentence.replace(regex, replacement) as ReplaceAll<T, S, R>
+}
+
+function isRegExp(value: unknown): value is RegExp {
+  return Object.prototype.toString.call(value) === '[object RegExp]'
 }

@@ -357,7 +357,7 @@ const looselyTypedResult = replace(str, /-/, ' ')
 ### replaceAll
 
 This function is a strongly-typed counterpart of `String.prototype.replaceAll`.
-It also has a polyfill for runtimes older than ES2021.
+It also has a polyfill for runtimes older than ES2021, where a string lookup is still matched literally, just like the native method: `replaceAll('a.b.c', '.', '-')` returns `'a-b-c'`.
 
 _Warning: this is a partial implementation, as we don't fully support Regex. Using a RegExp lookup will result in a loose typing._
 
