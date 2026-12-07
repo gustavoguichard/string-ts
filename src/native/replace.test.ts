@@ -42,6 +42,24 @@ namespace ReplacementPatternTests {
   type test19 = Expect<Equal<Replace<'a$b', '$', '[$&]'>, 'a[$]b'>>
 }
 
+namespace EmptyLookupTests {
+  type test1 = Expect<Equal<Replace<'abc', '', 'x'>, 'xabc'>>
+  type test2 = Expect<Equal<Replace<'', '', 'x'>, 'x'>>
+  type test3 = Expect<Equal<Replace<'', ''>, ''>>
+  type test4 = Expect<Equal<Replace<'abc', ''>, 'abc'>>
+  type test5 = Expect<Equal<Replace<'abc', '', '$`|'>, '|abc'>>
+  type test6 = Expect<Equal<Replace<'abc', '', "$'|">, 'abc|abc'>>
+  type test7 = Expect<Equal<Replace<'abc', '', '[$&]'>, '[]abc'>>
+  type test8 = Expect<Equal<Replace<'abc', '', '$$'>, '$abc'>>
+  type test9 = Expect<Equal<Replace<'ab', '', "<$`|$'>">, '<|ab>ab'>>
+  type test10 = Expect<Equal<Replace<'$&', '', '$`'>, '$&'>>
+  type test11 = Expect<Equal<Replace<'abc', '' | 'b', 'x'>, 'xabc' | 'axc'>>
+  type test12 = Expect<Equal<Replace<'' | 'ab', '', "<$'>">, '<>' | '<ab>ab'>>
+  type test13 = Expect<Equal<Replace<'ab', '', '$`' | "$'">, 'ab' | 'abab'>>
+  type test14 = Expect<Equal<Replace<string, '', 'x'>, string>>
+  type test15 = Expect<Equal<Replace<'abc', '', string>, string>>
+}
+
 describe('replace', () => {
   test('should replace chars in a string at both type level and runtime level once', () => {
     const data = 'some nice string'
@@ -112,5 +130,31 @@ describe('replace', () => {
     expect(result2).toEqual('a--b')
     expect(replace('a-b', '-', '$$')).toEqual('a$b')
     type test2 = Expect<Equal<typeof result2, 'a--b' | 'a$b'>>
+  })
+})
+
+describe('replace with an empty lookup', () => {
+  test('inserts the replacement at the start like the native method', () => {
+    const result = replace('abc', '', 'x')
+    expect(result).toEqual('xabc')
+    type test1 = Expect<Equal<typeof result, 'xabc'>>
+
+    const empty = replace('', '', 'x')
+    expect(empty).toEqual('x')
+    type test2 = Expect<Equal<typeof empty, 'x'>>
+  })
+
+  test('interprets the $ replacement patterns for the empty match', () => {
+    const result = replace('ab', '', "<$`|$&|$'|$$>")
+    expect(result).toEqual('<||ab|$>ab')
+    type test = Expect<Equal<typeof result, '<||ab|$>ab'>>
+  })
+
+  test('keeps the empty lookup as a member of a union', () => {
+    const lookup = '' as '' | 'b'
+    const result = replace('abc', lookup, 'x')
+    expect(result).toEqual('xabc')
+    expect(replace('abc', 'b', 'x')).toEqual('axc')
+    type test = Expect<Equal<typeof result, 'xabc' | 'axc'>>
   })
 })

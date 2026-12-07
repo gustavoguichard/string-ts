@@ -70,6 +70,39 @@ namespace ReplacementPatternTests {
   >
 }
 
+namespace EmptyLookupTests {
+  type test1 = Expect<Equal<ReplaceAll<'abc', '', '-'>, '-a-b-c-'>>
+  type test2 = Expect<Equal<ReplaceAll<'', '', '-'>, '-'>>
+  type test3 = Expect<Equal<ReplaceAll<'', ''>, ''>>
+  type test4 = Expect<Equal<ReplaceAll<'abc', ''>, 'abc'>>
+  type test5 = Expect<Equal<ReplaceAll<'abc', '', '$`|'>, '|aa|bab|cabc|'>>
+  type test6 = Expect<Equal<ReplaceAll<'abc', '', "$'|">, 'abc|abc|bc|c|'>>
+  type test7 = Expect<Equal<ReplaceAll<'abc', '', '[$&]'>, '[]a[]b[]c[]'>>
+  type test8 = Expect<Equal<ReplaceAll<'abc', '', '$$'>, '$a$b$c$'>>
+  type test9 = Expect<
+    Equal<ReplaceAll<'ab', '', "<$`|$'>">, '<|ab>a<a|b>b<ab|>'>
+  >
+  type test10 = Expect<Equal<ReplaceAll<'$&', '', '$`'>, '$$&$&'>>
+  type test17 = Expect<Equal<ReplaceAll<'$&', '', "$'">, '$&$&&'>>
+  type test11 = Expect<Equal<ReplaceAll<'ab', '' | 'b', '-'>, '-a-b-' | 'a-'>>
+  type test12 = Expect<Equal<ReplaceAll<'' | 'ab', '', '-'>, '-' | '-a-b-'>>
+  type test13 = Expect<
+    Equal<ReplaceAll<'ab', '', '$`' | "$'">, 'aabab' | 'ababb'>
+  >
+  type test14 = Expect<Equal<ReplaceAll<string, '', '-'>, string>>
+  type test15 = Expect<Equal<ReplaceAll<'abc', '', string>, string>>
+  type test16 = Expect<
+    Equal<
+      ReplaceAll<
+        'abababababababababababababababababababababababababababababababababababababababab',
+        '',
+        '-'
+      >,
+      '-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-'
+    >
+  >
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
 })
@@ -147,6 +180,36 @@ describe('replaceAll', () => {
       'the quick<-|$|the quick>brown<-|$|the quick-brown>fox<-|$|the quick-brown-fox>jumps<-|$|the quick-brown-fox-jumps>over<-|$|the quick-brown-fox-jumps-over>lazy<-|$|the quick-brown-fox-jumps-over-lazy>dogs'
     expect(result).toEqual(expected)
     type test = Expect<Equal<typeof result, typeof expected>>
+  })
+})
+
+describe('replaceAll with an empty lookup', () => {
+  test('inserts the replacement around every character like the native method', () => {
+    const result = replaceAll('abc', '', '-')
+    expect(result).toEqual('-a-b-c-')
+    type test1 = Expect<Equal<typeof result, '-a-b-c-'>>
+
+    const empty = replaceAll('', '', '-')
+    expect(empty).toEqual('-')
+    type test2 = Expect<Equal<typeof empty, '-'>>
+  })
+
+  test('interprets the $ replacement patterns for each empty match', () => {
+    const before = replaceAll('abc', '', '$`|')
+    expect(before).toEqual('|aa|bab|cabc|')
+    type test1 = Expect<Equal<typeof before, '|aa|bab|cabc|'>>
+
+    const all = replaceAll('ab', '', "<$`|$&|$'|$$>")
+    expect(all).toEqual('<||ab|$>a<a||b|$>b<ab|||$>')
+    type test2 = Expect<Equal<typeof all, '<||ab|$>a<a||b|$>b<ab|||$>'>>
+  })
+
+  test('keeps the empty lookup as a member of a union', () => {
+    const lookup = '' as '' | 'b'
+    const result = replaceAll('ab', lookup, '-')
+    expect(result).toEqual('-a-b-')
+    expect(replaceAll('ab', 'b', '-')).toEqual('a-')
+    type test = Expect<Equal<typeof result, '-a-b-' | 'a-'>>
   })
 })
 

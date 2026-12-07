@@ -354,6 +354,8 @@ const looselyTypedResult = replace(str, /-/, ' ')
 //    ^ string
 const withPattern = replace(str, '-', '[$&]')
 //    ^ 'hello[-]world-'
+const withEmptyLookup = replace(str, '', '>')
+//    ^ '>hello-world-'
 ```
 
 The `$$`, `$&`, `` $` `` and `$'` replacement patterns are interpreted at the type level, just like the native method does with a string lookup.
@@ -375,6 +377,8 @@ const looselyTypedResult = replaceAll(str, /-/g, ' ')
 //    ^ string
 const withPattern = replaceAll(str, '-', '[$&]')
 //    ^ 'hello[-]world[-]'
+const withEmptyLookup = replaceAll('abc', '', '-')
+//    ^ '-a-b-c-'
 ```
 
 The `$$`, `$&`, `` $` `` and `$'` replacement patterns are interpreted at the type level, just like the native method does with a string lookup.
