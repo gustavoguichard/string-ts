@@ -3,6 +3,7 @@ import type { Math } from '../internal/math.js'
 
 /**
  * Slices a string from a startIndex to an endIndex.
+ * Negative indices count from the end and are clamped to the start of the string, for each member of a union.
  * T: The string to slice.
  * startIndex: The start index.
  * endIndex: The end index.
@@ -87,6 +88,8 @@ type _SliceStart<
  * @param end the end index.
  * @returns the sliced string in both type level and runtime.
  * @example slice('hello world', 6) // 'world'
+ * @example slice('hello world', -5) // 'world'
+ * @example slice('hello world', -20, 5) // 'hello'
  */
 export function slice<
   T extends string,
