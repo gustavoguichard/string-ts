@@ -2,6 +2,7 @@ import {
   SEPARATORS_TEXT,
   WEIRD_TEXT,
   type WeirdTextUnion,
+  WHITESPACE_TEXT,
 } from '../../internal/fixtures.js'
 import { type TitleCase, titleCase } from './title-case.js'
 
@@ -27,6 +28,12 @@ describe('titleCase', () => {
   test('with various separators', () => {
     const result = titleCase(SEPARATORS_TEXT)
     const expected = 'One Two Three Four Five Six Seven Eight Nine Ten'
+    expect(result).toEqual(expected)
+    type test = Expect<Equal<typeof result, typeof expected>>
+  })
+  test('with whitespace separators', () => {
+    const result = titleCase(WHITESPACE_TEXT)
+    const expected = 'Hello World Foo Bar'
     expect(result).toEqual(expected)
     type test = Expect<Equal<typeof result, typeof expected>>
   })

@@ -24,3 +24,13 @@ test('kebabKeys', () => {
   expect(result).toEqual(expected)
   type test = Expect<Equal<typeof result, typeof expected>>
 })
+
+test('kebabKeys with whitespace in keys', () => {
+  const expected = { 'some-value': true, 'other-value': { 'deep\tvalue': 1 } }
+  const result = kebabKeys({
+    '\tsome\nvalue ': true,
+    'other\r\nvalue': { 'deep\tvalue': 1 },
+  })
+  expect(result).toEqual(expected)
+  type test = Expect<Equal<typeof result, typeof expected>>
+})

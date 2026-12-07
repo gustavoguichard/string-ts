@@ -1,8 +1,10 @@
+import type { Whitespace } from '../utils/characters/whitespace.js'
+
 /**
  * Trims all whitespaces at the start of a string.
  * T: The string to trim.
  */
-export type TrimStart<T extends string> = T extends ` ${infer rest}`
+export type TrimStart<T extends string> = T extends `${Whitespace}${infer rest}`
   ? TrimStart<rest>
   : T
 /**

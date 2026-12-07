@@ -2,6 +2,7 @@ import {
   SEPARATORS_TEXT,
   WEIRD_TEXT,
   type WeirdTextUnion,
+  WHITESPACE_TEXT,
 } from '../../internal/fixtures.js'
 import { type CamelCase, camelCase } from './camel-case.js'
 
@@ -28,5 +29,15 @@ describe('camelCase', () => {
     const expected = 'oneTwoThreeFourFiveSixSevenEightNineTen'
     expect(result).toEqual(expected)
     type test = Expect<Equal<typeof result, typeof expected>>
+  })
+  test('with whitespace separators', () => {
+    const result = camelCase(WHITESPACE_TEXT)
+    const expected = 'helloWorldFooBar'
+    expect(result).toEqual(expected)
+    type test = Expect<Equal<typeof result, typeof expected>>
+
+    const tabbed = camelCase('hello\tworld')
+    expect(tabbed).toEqual('helloWorld')
+    type test2 = Expect<Equal<typeof tabbed, 'helloWorld'>>
   })
 })

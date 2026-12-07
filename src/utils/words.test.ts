@@ -53,6 +53,46 @@ describe('words', () => {
     type test = Expect<Equal<typeof result, Mutable<typeof expected>>>
   })
 
+  test('it splits words at every ASCII whitespace character', () => {
+    const expected = [
+      'one',
+      'two',
+      'three',
+      'four',
+      'five',
+      'six',
+      'seven',
+    ] as const
+    const result = words('one two\tthree\nfour\rfive\vsix\fseven')
+    expect(result).toEqual(expected)
+    type test = Expect<Equal<typeof result, Mutable<typeof expected>>>
+  })
+
+  test('it splits words at tabs and newlines', () => {
+    const tab = words('hello\tworld')
+    const newline = words('foo\nbar')
+    expect(tab).toEqual(['hello', 'world'])
+    expect(newline).toEqual(['foo', 'bar'])
+    type test1 = Expect<Equal<typeof tab, ['hello', 'world']>>
+    type test2 = Expect<Equal<typeof newline, ['foo', 'bar']>>
+  })
+
+  test('it splits words at runs of mixed whitespace and drops leading and trailing whitespace', () => {
+    const expected = ['some', 'Weird', 'text', 'here'] as const
+    const result = words(' \t\n someWeird \t\r\n text\t-\nhere\v\f ')
+    expect(result).toEqual(expected)
+    type test = Expect<Equal<typeof result, Mutable<typeof expected>>>
+  })
+
+  test('it splits each member of a union at whitespace', () => {
+    const data = 'foo\nbar' as 'hello\tworld' | 'foo\nbar'
+    const result = words(data)
+    expect(result).toEqual(['foo', 'bar'])
+    type test = Expect<
+      Equal<typeof result, ['hello', 'world'] | ['foo', 'bar']>
+    >
+  })
+
   test('it splits words at digits', () => {
     const expected = ['2', 'Weird', 'Cased', '1986', 'Foo'] as const
     const result = words('2WeirdCased1986Foo')

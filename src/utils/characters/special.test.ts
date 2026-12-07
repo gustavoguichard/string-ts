@@ -10,5 +10,8 @@ namespace TypeChecks {
   type test7 = Expect<Equal<Subject.IsSpecial<'_'>, false>>
   type test8 = Expect<Equal<Subject.IsSpecial<string>, boolean>>
   type test9 = Expect<Equal<Subject.IsSpecial<Uppercase<string>>, boolean>>
+  type test10 = Expect<
+    Equal<Subject.IsSpecial<'\t' | '\n' | '\r' | '\v' | '\f'>, false>
+  >
 }
 test('dummy test', () => expect(true).toBe(true))
