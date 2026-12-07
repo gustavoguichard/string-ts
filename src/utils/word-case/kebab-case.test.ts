@@ -17,6 +17,18 @@ namespace TypeTransforms {
 }
 
 describe('kebabCase', () => {
+  test('with no words', () => {
+    const empty = kebabCase('')
+    const whitespace = kebabCase('   ')
+    const separators = kebabCase('-_')
+    expect(empty).toEqual('')
+    expect(whitespace).toEqual('')
+    expect(separators).toEqual('')
+    type test = Expect<
+      Equal<[typeof empty, typeof whitespace, typeof separators], ['', '', '']>
+    >
+  })
+
   test('casing functions', () => {
     const expected =
       'some-weird-cased-$*-string-1986-foo-bar-w-for-wumbo' as const

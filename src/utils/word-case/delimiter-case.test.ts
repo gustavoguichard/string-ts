@@ -17,6 +17,18 @@ namespace TypeTransforms {
 }
 
 describe('delimiterCase', () => {
+  test('with no words', () => {
+    const empty = delimiterCase('', '.')
+    const whitespace = delimiterCase('   ', '.')
+    const separators = delimiterCase('-_', '.')
+    expect(empty).toEqual('')
+    expect(whitespace).toEqual('')
+    expect(separators).toEqual('')
+    type test = Expect<
+      Equal<[typeof empty, typeof whitespace, typeof separators], ['', '', '']>
+    >
+  })
+
   test('casing functions', () => {
     const expected =
       'some@Weird@cased@$*@String@1986@Foo@Bar@W@FOR@WUMBO' as const

@@ -2,6 +2,18 @@ import { SEPARATORS_TEXT, WEIRD_TEXT } from '../../internal/fixtures.js'
 import { upperCase } from './upper-case.js'
 
 describe('upperCase', () => {
+  test('with no words', () => {
+    const empty = upperCase('')
+    const whitespace = upperCase('   ')
+    const separators = upperCase('-_')
+    expect(empty).toEqual('')
+    expect(whitespace).toEqual('')
+    expect(separators).toEqual('')
+    type test = Expect<
+      Equal<[typeof empty, typeof whitespace, typeof separators], ['', '', '']>
+    >
+  })
+
   test('casing functions', () => {
     const expected =
       'SOME WEIRD CASED $* STRING 1986 FOO BAR W FOR WUMBO' as const

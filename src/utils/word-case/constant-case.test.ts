@@ -16,6 +16,18 @@ namespace TypeTransforms {
 }
 
 describe('constantCase', () => {
+  test('with no words', () => {
+    const empty = constantCase('')
+    const whitespace = constantCase('   ')
+    const separators = constantCase('-_')
+    expect(empty).toEqual('')
+    expect(whitespace).toEqual('')
+    expect(separators).toEqual('')
+    type test = Expect<
+      Equal<[typeof empty, typeof whitespace, typeof separators], ['', '', '']>
+    >
+  })
+
   test('casing functions', () => {
     const expected =
       'SOME_WEIRD_CASED_$*_STRING_1986_FOO_BAR_W_FOR_WUMBO' as const

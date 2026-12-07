@@ -17,6 +17,18 @@ namespace TypeTransforms {
 }
 
 describe('titleCase', () => {
+  test('with no words', () => {
+    const empty = titleCase('')
+    const whitespace = titleCase('   ')
+    const separators = titleCase('-_')
+    expect(empty).toEqual('')
+    expect(whitespace).toEqual('')
+    expect(separators).toEqual('')
+    type test = Expect<
+      Equal<[typeof empty, typeof whitespace, typeof separators], ['', '', '']>
+    >
+  })
+
   test('casing functions', () => {
     const expected =
       'Some Weird Cased $* String 1986 Foo Bar W For Wumbo' as const
