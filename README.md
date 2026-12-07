@@ -669,6 +669,17 @@ const noRoom = truncate(str, 2)
 
 When the maximum length is smaller than the omission there is no room for the sentence, so only the omission is returned.
 
+A non-integer maximum length is rounded down. Unions are truncated member by member, so the result holds every possible outcome:
+
+```ts
+const fractional = truncate(str, 8.5)
+//    ^ '-20so...'
+
+declare const greeting: 'Hello' | 'Hello, world'
+const short = truncate(greeting, 5)
+//    ^ 'Hello' | 'He...'
+```
+
 ### words
 
 This function identifies the words in a string and returns a tuple of words split by separators, differences in casing, numbers, and etc.
