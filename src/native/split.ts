@@ -9,11 +9,15 @@ export type Split<
   T extends string,
   delimiter extends string = '',
 > = IsStringLiteral<T | delimiter> extends true
-  ? T extends `${infer first}${delimiter}${infer rest}`
-    ? [first, ...Split<rest, delimiter>]
-    : T extends ''
-      ? []
-      : [T]
+  ? delimiter extends unknown
+    ? T extends `${infer first}${delimiter}${infer rest}`
+      ? [first, ...Split<rest, delimiter>]
+      : T extends ''
+        ? delimiter extends ''
+          ? []
+          : ['']
+        : [T]
+    : never
   : string[]
 /**
  * A strongly-typed version of `String.prototype.split`.
