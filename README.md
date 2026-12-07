@@ -237,7 +237,15 @@ import { charAt } from 'string-ts'
 const str = 'hello world'
 const result = charAt(str, 6)
 //    ^ 'w'
+const outOfRange = charAt(str, 11)
+//    ^ ''
+const negative = charAt(str, -1)
+//    ^ ''
+const fractional = charAt(str, 6.5)
+//    ^ 'w'
 ```
+
+Like the native method, an index that is negative or at/after the string's length gives an empty string, and a non-integer index is truncated toward zero.
 
 ### concat
 
