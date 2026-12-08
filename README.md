@@ -124,8 +124,20 @@ str.charAt(6)
 str.startsWith('hello')
 //  ^? true
 
+str.startsWith('world', 6)
+//  ^? true
+
 str.split('-')
 //  ^? ['hello', 'world']
+```
+
+The `position` argument of `startsWith`, `endsWith` and `includes` follows the same rule as the functions: it gives an exact result when it is omitted or a whole-number literal under 1000, and `boolean` otherwise.
+
+```ts
+declare const position: number
+
+str.startsWith('world', position)
+//  ^? boolean
 ```
 
 This has minimal impact on type-checker performance. In our tests, TSC went from 17.21s to 17.41s.
@@ -267,11 +279,19 @@ import { endsWith } from 'string-ts'
 
 const result = endsWith('abc', 'c')
 //    ^ true
+const atPosition = endsWith('abc', 'b', 2)
+//    ^ true
 const emptySearch = endsWith('abc', '', -1)
 //    ^ true
+
+declare const position: number
+const anyPosition = endsWith('abc', 'b', position)
+//    ^ boolean
 ```
 
-A negative position is clamped to 0, like the native method, so only an empty search string matches.
+The result is exact for literal strings, or unions of them checked member by member, when the position is omitted or a whole-number literal under 1000. Any other position, such as a `number`, `1.5` or `1000`, gives `boolean` (`true` for an empty search). A negative position is clamped to 0, like the native method, so only an empty search string matches.
+
+_Note: see [Positions and indices](#positions-and-indices) in Known limitations._
 
 _See [`endsWithGuard`](#endswithguard) for a [type-guard](#type-guards) counterpart that narrows the input string instead of returning a boolean._
 
@@ -284,7 +304,17 @@ import { includes } from 'string-ts'
 
 const result = includes('abcde', 'bcd')
 //    ^ true
+const fromPosition = includes('abcde', 'a', 1)
+//    ^ false
+
+declare const position: number
+const anyPosition = includes('abcde', 'a', position)
+//    ^ boolean
 ```
+
+The result is exact for literal strings, or unions of them checked member by member, when the position is omitted or a whole-number literal under 1000 (a negative one counts as 0). Any other position, such as a `number`, `1.5` or `1000`, gives `boolean` (`true` for an empty search).
+
+_Note: see [Positions and indices](#positions-and-indices) in Known limitations._
 
 _See [`includesGuard`](#includesguard) for a [type-guard](#type-guards) counterpart that narrows the input string instead of returning a boolean._
 
@@ -416,7 +446,14 @@ const result4 = slice(str, -20, 5)
 //    ^ 'hello'
 ```
 
-Negative indices count from the end of the string. As in the native method, an index past the start is clamped to the start. An index typed `number` rather than a literal gives `string`, however long the string.
+Negative indices count from the end of the string. As in the native method, an index past the start is clamped to the start. An index that isn't a whole-number literal from -999 to 999, such as a `number`, `1.5` or `1000`, gives `string`, however long the string.
+
+```ts
+const fractionalStart = slice(str, 1.5)
+//    ^ string
+```
+
+_Note: see [Positions and indices](#positions-and-indices) in Known limitations._
 
 For a template literal type, the literal characters from the start index up to the first non-literal hole (such as `${string}`) are kept. A slice that takes any part of a hole is never a guessed literal: without an end index, a slice that starts before the hole keeps it as a template; otherwise the result is non-literal, usually `string`.
 
@@ -457,7 +494,17 @@ import { startsWith } from 'string-ts'
 
 const result = startsWith('abc', 'a')
 //    ^ true
+const atPosition = startsWith('abc', 'b', 1)
+//    ^ true
+
+declare const position: number
+const anyPosition = startsWith('abc', 'b', position)
+//    ^ boolean
 ```
+
+The result is exact for literal strings, or unions of them checked member by member, when the position is omitted or a whole-number literal under 1000 (a negative one counts as 0). Any other position, such as a `number`, `1.5` or `1000`, gives `boolean` (`true` for an empty search).
+
+_Note: see [Positions and indices](#positions-and-indices) in Known limitations._
 
 _See [`startsWithGuard`](#startswithguard) for a [type-guard](#type-guards) counterpart that narrows the input string instead of returning a boolean._
 
@@ -523,7 +570,23 @@ const result = trimStart(str)
 
 ## Type guards
 
-These are [type-guard](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#using-type-predicates) versions of [`includes`](#includes), [`startsWith`](#startswith), and [`endsWith`](#endswith). Instead of returning a strongly-typed boolean, they **narrow** the input string — keeping only the members of a string-literal union that satisfy the check, in both branches of the condition.
+These are [type-guard](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#using-type-predicates) versions of [`includes`](#includes), [`startsWith`](#startswith), and [`endsWith`](#endswith). Instead of returning a strongly-typed boolean, they **narrow** the input string: the `if` branch keeps the members of a string-literal union that pass the check and the `else` branch keeps the ones that fail it. A `string` or template literal text is narrowed to a pattern in the `if` branch and kept as it is in the `else` branch.
+
+```ts
+import { endsWithGuard } from 'string-ts'
+
+declare const file: string
+
+if (endsWithGuard(file, '.json')) {
+  file
+  //  ^ `${string}.json`
+} else {
+  file
+  //  ^ string
+}
+```
+
+When a literal member could pass or fail, for example with a `string` search or a position typed `number`, the call doesn't narrow in either branch. See [Type guards that can't decide](#type-guards-that-cant-decide).
 
 _Note: a TypeScript type predicate always surfaces a plain `boolean` to the caller, so these functions trade the literal `true`/`false` return of their counterparts for the ability to narrow. Reach for the plain function when you want the literal boolean, and for the `*Guard` function when you want narrowing._
 
@@ -1138,11 +1201,59 @@ TypeScript has an internal limit on how deeply it can evaluate recursive types. 
 | `split` / `Split` | ≤ 999 pieces (≤ 998 chars with an empty delimiter) | Compile error (TS2589) |
 | `length` / `Length` | ≤ 998 chars | Compile error (TS2589) |
 | `padStart` / `PadStart`, `padEnd` / `PadEnd` | string ≤ 998 chars and target length ≤ 999, whatever the padding | Compile error (TS2589) |
-| `charAt` / `CharAt`, `truncate` / `Truncate`, `endsWith` (or `EndsWith` with a position), `slice` / `Slice` with a negative index | string ≤ 998 chars | Compile error (TS2589) |
+| `charAt` / `CharAt`, `truncate` / `Truncate`, `slice` / `Slice` with a negative index | string ≤ 998 chars | Compile error (TS2589) |
+| `endsWith` / `EndsWith` | string ≤ 999 chars | Compile error (TS2589) |
 
 Runtime behaviour is unaffected — only the inferred type changes: it widens, or the call doesn't compile.
 
-The types in the last row also get slower to check as the literal grows, `endsWith` with a position and `slice` with a negative index the most: a call on a literal close to the limit can take a long time to type-check.
+`endsWith` with a position and `slice` with an end index get slower to check as the literal grows when that position or index is close to the end of the string: a call on a literal close to the limit can take a long time to type-check.
+
+### Positions and indices
+
+The `position` of `includes`, `startsWith` and `endsWith` (and of their type guards and native overrides) and the indices of `slice` give an exact type only for the values people usually write. Any other value gives a wider type that is still correct: `boolean` for the checks (`true` for an empty search) and `string` for `slice`.
+
+| Position or index | `includes`, `startsWith`, `endsWith` | `slice` |
+|---|---|---|
+| Omitted | Exact | Exact |
+| A whole-number literal from -999 to 999, or a union of them | Exact | Exact |
+| An enum member with a whole-number value from -999 to 999 | Exact | Exact |
+| A whole-number literal below -999 | Exact (counts as 0) | `string` |
+| A whole-number literal of 1000 or more | `boolean` | `string` |
+| `number`, a fraction such as `1.5`, a number like `1e21`, an enum member with a fractional value, or a branded number such as `number & { __brand: 'id' }` | `boolean` | `string` |
+| A position that may be `undefined`, such as `2 \| undefined` | The union of both results | `Slice` gives the union of both results for the end index; for the function, see [Other rare inputs](#other-rare-inputs) |
+
+```ts
+const negative = includes('abcde', 'a', -5000)
+//    ^ true
+const large = includes('abcde', 'a', 1000)
+//    ^ boolean
+const largeIndex = slice('abcde', 1000)
+//    ^ string
+```
+
+The text and the search must be string literals, or unions of them, for an exact result. A union of searches is checked member by member, so `includes('abc', search)` with `search: 'a' | 'x'` is `boolean`. A branded whole number such as `1 & { __brand: 'id' }` counts as a branded number, except on TypeScript 5.0, where it reads as the plain literal.
+
+### Type guards that can't decide
+
+`includesGuard`, `startsWithGuard` and `endsWithGuard` narrow only when they can tell, for each literal member of the text, whether it passes. When a member could go either way, as with a `string` search, a union of searches that splits a member, or a position that isn't a whole-number literal, the call returns a plain `boolean` and narrows neither branch.
+
+```ts
+declare const reportType: 'HouseCalendar' | 'SenateCalendar'
+declare const prefix: 'House' | 'Senate'
+
+if (startsWithGuard(reportType, prefix)) {
+  reportType
+  //  ^ 'HouseCalendar' | 'SenateCalendar'
+}
+```
+
+### Other rare inputs
+
+These inputs give a type that doesn't match the runtime result:
+
+- A template literal type with an `any` hole, such as `` `a${any}` ``, is taken for a string literal, and on TypeScript 5.0 so is a branded string such as `string & { __brand: 'id' }`. Functions that give a wide type for a non-literal string can then give one that is too narrow. With `id` typed `` `a${any}` ``, `kebabCase(id)` is `` `a-${Lowercase<any>}` `` and `length(id)` is `2`, though `kebabCase('abc')` is `'abc'` and `length('abc')` is `3`. On TypeScript 5.0, `length(token)` with `token` typed `string & { __brand: 'id' }` is `1`.
+- `Repeat<'abc', -0.5>` and `repeat('abc', -0.5)` are `never`, while the runtime returns `''`.
+- The `slice` function and the native `slice` override drop `undefined` from an index typed `2 | undefined`: with `end` typed `2 | undefined`, `slice('abc', 1, end)` is typed `'b'` but returns `'bc'` when `end` is `undefined`.
 
 ## 🎙️ Interview
 
