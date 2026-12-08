@@ -413,15 +413,15 @@ describe('endsWithGuard', () => {
         type test = Expect<Equal<typeof reportType, 'SenateCalendar'>>
       }
     })
-    test('keeps the members that may match when the position may be undefined', () => {
+    test('does not narrow a member that only one case of the position matches', () => {
       const text = 'abc' as 'abc' | 'abd'
       const position = undefined as 2.5 | undefined
 
       if (endsWithGuard(text, 'c', position)) {
-        type test = Expect<Equal<typeof text, 'abc'>>
+        type test = Expect<Equal<typeof text, 'abc' | 'abd'>>
         expect(text.endsWith('c', position)).toBe(true)
       } else {
-        type test = Expect<Equal<typeof text, 'abd'>>
+        type test = Expect<Equal<typeof text, 'abc' | 'abd'>>
       }
     })
     test('treats an explicit undefined as no position', () => {
@@ -507,6 +507,17 @@ describe('endsWithGuard', () => {
         expect(text).toBe('abc')
       }
     })
+    test('does not narrow a member that only some of the searches match', () => {
+      const text = 'abc' as 'abc' | 'bcd'
+      const search = 'c' as 'c' | 'x'
+      if (endsWithGuard(text, search)) {
+        type test = Expect<Equal<typeof text, 'abc' | 'bcd'>>
+        expect(text).toBe('abc')
+      } else {
+        type test = Expect<Equal<typeof text, 'abc' | 'bcd'>>
+        throw new Error('expected abc to end with c')
+      }
+    })
     test('does not narrow a member that has no narrower type', () => {
       const text = 'abc' as `${string}c${string}`
       if (endsWithGuard(text, 'c', 2)) {
@@ -531,6 +542,26 @@ describe('endsWithGuard', () => {
       }
       expect(check('abc')).toBe(true)
       expect(check('xyz')).toBe(false)
+    })
+    test('narrows to the plain union with a generic search and no position', () => {
+      const pick = <S extends string>(text: 'abc' | 'xyz', search: S) => {
+        if (endsWithGuard(text, search)) {
+          switch (text) {
+            case 'abc':
+              return 1
+            case 'xyz':
+              return 2
+            default: {
+              const unreachable: never = text
+              return unreachable
+            }
+          }
+        }
+        return 0
+      }
+      expect(pick('abc', 'c')).toBe(1)
+      expect(pick('xyz', 'z')).toBe(2)
+      expect(pick('xyz', 'c')).toBe(0)
     })
   })
 

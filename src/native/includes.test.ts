@@ -340,24 +340,24 @@ describe('includesGuard', () => {
   })
 
   describe('with a position that may be undefined', () => {
-    test('keeps the members that include the search in either case', () => {
+    test('does not narrow a member that only one case includes', () => {
       const text = 'abc' as 'abc' | 'bca' | 'xyz'
       const position = undefined as 1.5 | undefined
 
       if (includesGuard(text, 'a', position)) {
-        type test = Expect<Equal<typeof text, 'abc' | 'bca'>>
+        type test = Expect<Equal<typeof text, 'abc' | 'bca' | 'xyz'>>
         expect(text).toBe('abc')
       } else {
-        type test = Expect<Equal<typeof text, 'xyz'>>
+        type test = Expect<Equal<typeof text, 'abc' | 'bca' | 'xyz'>>
         throw new Error('unreachable')
       }
     })
-    test('drops a member only when both cases exclude it', () => {
-      const text = 'xyz' as 'abc' | 'xyz'
+    test('narrows when every member gives the same result in both cases', () => {
+      const text = 'xyz' as 'bca' | 'xyz'
       const position = 2 as 2 | undefined
 
       if (includesGuard(text, 'a', position)) {
-        type test = Expect<Equal<typeof text, 'abc'>>
+        type test = Expect<Equal<typeof text, 'bca'>>
         throw new Error('unreachable')
       } else {
         type test = Expect<Equal<typeof text, 'xyz'>>
@@ -436,6 +436,17 @@ describe('includesGuard', () => {
       } else {
         type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
         expect(text).toBe('abc')
+      }
+    })
+    test('does not narrow a member that only some of the searches match', () => {
+      const text = 'abc' as 'abc' | 'xyz'
+      const search = 'b' as 'b' | 'y'
+      if (includesGuard(text, search)) {
+        type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
+        expect(text).toBe('abc')
+      } else {
+        type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
+        throw new Error('expected abc to include b')
       }
     })
     test('does not narrow a member that has no narrower type', () => {

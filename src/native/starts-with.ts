@@ -133,11 +133,7 @@ type _StartsWithCases<
   P extends number,
 > = S extends unknown
   ? P extends unknown
-    ? GuardCase<
-        T,
-        S extends '' ? true : StartsWith<T, S, P>,
-        _StartsWithPattern<S, P>
-      >
+    ? GuardCase<T, StartsWith<T, S, P>, _StartsWithPattern<S, P>>
     : never
   : never
 
@@ -159,26 +155,21 @@ type _StartsWithResidue<
 >
 
 /**
- * The form of `startsWithGuard` that doesn't narrow `text`. TypeScript picks
- * it when a member of the text may or may not start with the search and no
- * type would hold it in both branches, such as with a `string` search.
+ * A type-guard version of `startsWith` in the form that returns a plain
+ * `boolean`, picked when narrowing `text` would be wrong in a branch.
  * @param text the string to search.
  * @param search the string to search with.
- * @returns whether the text starts with the search string.
  */
 export function startsWithGuard<T extends string, S extends string>(
   text: T,
   search: S & _StartsWithResidue<T, S, 0>
 ): boolean
 /**
- * The form of `startsWithGuard` that doesn't narrow `text`. TypeScript picks
- * it when a member of the text may or may not start with the search and no
- * type would hold it in both branches, such as a literal text with a `number`
- * position.
+ * A type-guard version of `startsWith` in the form that returns a plain
+ * `boolean`, picked when narrowing `text` would be wrong in a branch.
  * @param text the string to search.
  * @param search the string to search with.
  * @param position the index to start search at.
- * @returns whether the text starts with the search string.
  */
 export function startsWithGuard<
   T extends string,
@@ -227,7 +218,7 @@ export function startsWithGuard<T extends string, S extends string>(
  * surface the literal `true`/`false`), trading that literal for narrowing.
  * @param text the string to search.
  * @param search the string to search with.
- * @param position the index to start search at. A negative position is treated as 0 and a non-integer position is truncated toward zero. A position that may be `undefined` keeps the members that match in either case: no position (0) or the given one.
+ * @param position the index to start search at. A negative position is treated as 0 and a non-integer position is truncated toward zero. A position that may be `undefined` narrows only when each member gives the same result in both cases: no position (0) and the given one.
  * @returns whether the text starts with the search string, narrowing `text`.
  * @example
  * declare const x: 'abc' | 'xbc' | 'xyz'

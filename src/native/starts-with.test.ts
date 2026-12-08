@@ -465,13 +465,14 @@ describe('startsWithGuard', () => {
         throw new Error('expected ba to start with b at 0')
       }
     })
-    test('keeps the members a given position can match', () => {
+    test('does not narrow a member that only one case of the position matches', () => {
       const value = 'abc' as 'abc' | 'bcd'
       const position = 2 as 2 | undefined
       if (startsWithGuard(value, 'c', position)) {
-        type test = Expect<Equal<typeof value, 'abc'>>
+        type test = Expect<Equal<typeof value, 'abc' | 'bcd'>>
         expect(value).toBe('abc')
       } else {
+        type test = Expect<Equal<typeof value, 'abc' | 'bcd'>>
         throw new Error('expected abc to start with c at 2')
       }
     })
@@ -607,6 +608,17 @@ describe('startsWithGuard', () => {
       } else {
         type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
         expect(text).toBe('abc')
+      }
+    })
+    test('does not narrow a member that only some of the searches match', () => {
+      const text = 'abc' as 'abc' | 'bcd'
+      const search = 'a' as 'a' | 'x'
+      if (startsWithGuard(text, search)) {
+        type test = Expect<Equal<typeof text, 'abc' | 'bcd'>>
+        expect(text).toBe('abc')
+      } else {
+        type test = Expect<Equal<typeof text, 'abc' | 'bcd'>>
+        throw new Error('expected abc to start with a')
       }
     })
     test('does not narrow a member that has no narrower type', () => {

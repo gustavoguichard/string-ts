@@ -528,11 +528,24 @@ if (startsWithGuard(path, '/')) {
 }
 ```
 
-- When narrowing would leave out a string that can reach one of the branches, the call returns a plain `boolean` and doesn't narrow at all. That is the case when a member may or may not satisfy the check and no narrower type holds the strings of it that can: a `string` search, a literal text with a `number` position, or a text such as `` `${string}a${string}` `` searched for `'a'` from position `1`.
+- When narrowing would leave out a string that can reach one of the branches, the call returns a plain `boolean` and doesn't narrow at all. That is the case when a member may or may not satisfy the check and no narrower type holds the strings of it that can: a `string` search, a literal text with a `number` position, a literal member that satisfies the check for some members of a union of searches or positions and not for others, or a text such as `` `${string}a${string}` `` searched for `'a'` from position `1`:
+
+```ts
+declare const id: 'abc' | 'bcd' | 'xyz'
+declare const prefix: 'a' | 'x'
+
+if (startsWithGuard(id, prefix)) {
+  id
+  // ^ 'abc' | 'bcd' | 'xyz'
+} else {
+  id
+  // ^ 'abc' | 'bcd' | 'xyz'
+}
+```
+
+Here `'abc'` and `'xyz'` each start with one prefix and not the other, so the call doesn't narrow, and `'bcd'` stays in the true branch too.
 
 _Note: a TypeScript type predicate always surfaces a plain `boolean` to the caller, so these functions trade the literal `true`/`false` return of their counterparts for the ability to narrow. Reach for the plain function when you want the literal boolean, and for the `*Guard` function when you want narrowing._
-
-_Known limitation: a literal member that satisfies the check for some members of a union of searches or positions and not for others is kept in the true branch, but it is also removed from the else branch. For instance, with `startsWithGuard(text, 'c', position)` where `text` is `'abc' | 'bcd'` and `position` is `2 | undefined`, the else branch is `'bcd'`, although `'abc'` gets there when `position` is `undefined`._
 
 ### includesGuard
 

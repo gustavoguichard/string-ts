@@ -2,9 +2,9 @@ import type { IsStringLiteral } from './literals.js'
 
 /**
  * What a type guard knows about one member of the text for one search and
- * one position: the result of the check, the strings of the member that can
- * pass it (the member when it always passes, `never` when it never does and
- * `Pattern` when it may) and whether that result is undecided.
+ * one position: the result of the check and the strings of the member that
+ * can pass it (the member when it always passes, `never` when it never does
+ * and `Pattern` when it may).
  * T: The member of the text.
  * R: The result of the check.
  * Pattern: A template that every string passing the check matches.
@@ -12,7 +12,6 @@ import type { IsStringLiteral } from './literals.js'
 type GuardCase<T extends string, R extends boolean, Pattern extends string> = [
   R,
   [R] extends [true] ? T : [R] extends [false] ? never : Pattern,
-  boolean extends R ? true : false,
 ]
 
 /**
@@ -24,7 +23,7 @@ type GuardCase<T extends string, R extends boolean, Pattern extends string> = [
  * T: The member of the text.
  * C: The union of its cases.
  */
-type GuardNarrow<T extends string, C extends [boolean, string, boolean]> = [
+type GuardNarrow<T extends string, C extends [boolean, string]> = [
   C[0],
 ] extends [true]
   ? T
@@ -41,23 +40,19 @@ type _GuardNarrowTo<T extends string, Pass extends string> = Pass extends T
 /**
  * Whether one member of the text keeps a type guard from narrowing soundly,
  * because it would be missing from one of the branches. That is a member
- * that may pass or fail and is either a literal whose result is undecided
- * for some search and position (such as a `string` search or a `number`
- * position), or a non-literal member with no narrower type that holds every
- * string of it that can pass.
+ * that may pass or fail and is either a literal, or a non-literal member with
+ * no narrower type that holds every string of it that can pass.
  * T: The member of the text.
  * C: The union of its cases.
  */
-type GuardResidue<T extends string, C extends [boolean, string, boolean]> = [
+type GuardResidue<T extends string, C extends [boolean, string]> = [
   C[0],
 ] extends [true]
   ? false
   : [C[0]] extends [false]
     ? false
     : IsStringLiteral<T> extends true
-      ? true extends C[2]
-        ? true
-        : false
+      ? true
       : [T] extends [C[1]]
         ? true
         : false

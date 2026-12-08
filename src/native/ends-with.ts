@@ -171,11 +171,7 @@ type _EndsWithCases<
   P extends number | undefined,
 > = S extends unknown
   ? P extends unknown
-    ? GuardCase<
-        T,
-        S extends '' ? true : EndsWith<T, S, P>,
-        _EndsWithPattern<S, P>
-      >
+    ? GuardCase<T, EndsWith<T, S, P>, _EndsWithPattern<S, P>>
     : never
   : never
 
@@ -204,26 +200,21 @@ type _EndsWithResidue<
 >
 
 /**
- * The form of `endsWithGuard` that doesn't narrow `text`. TypeScript picks it
- * when a member of the text may or may not end with the search and no type
- * would hold it in both branches, such as with a `string` search.
+ * A type-guard version of `endsWith` in the form that returns a plain
+ * `boolean`, picked when narrowing `text` would be wrong in a branch.
  * @param text the string to search.
  * @param search the string to search with.
- * @returns whether the text ends with the search string.
  */
 export function endsWithGuard<T extends string, S extends string>(
   text: T,
   search: S & _EndsWithResidue<T, S, undefined>
 ): boolean
 /**
- * The form of `endsWithGuard` that doesn't narrow `text`. TypeScript picks it
- * when a member of the text may or may not end with the search and no type
- * would hold it in both branches, such as a literal text with a `number`
- * position.
+ * A type-guard version of `endsWith` in the form that returns a plain
+ * `boolean`, picked when narrowing `text` would be wrong in a branch.
  * @param text the string to search.
  * @param search the string to search with.
  * @param position the index the search should end at.
- * @returns whether the text ends with the search string.
  */
 export function endsWithGuard<
   T extends string,
@@ -271,8 +262,9 @@ export function endsWithGuard<T extends string, S extends string>(
  * @param position the index the search should end at. A negative position is
  * clamped to 0, so only an empty search string matches. A non-integer position
  * is truncated toward zero, and a position past the end behaves as the length
- * of the text. A position that may be `undefined` gives the result of both
- * cases.
+ * of the text. A position that may be `undefined` narrows only when each
+ * member gives the same result in both cases: no position (the end of the
+ * text) and the given one.
  * @returns whether the text ends with the search string, narrowing `text`.
  * @example
  * declare const y: 'HouseCalendar' | 'SenateCalendar'
