@@ -114,4 +114,74 @@ namespace NormalizePositionTest {
   >
 }
 
+enum Offset {
+  Zero,
+  One,
+  Two,
+}
+enum NegativeOffset {
+  MinusOne = -1,
+}
+enum FractionalOffset {
+  Half = 0.5,
+  OneAndHalf = 1.5,
+}
+declare enum ComputedOffset {
+  Length,
+}
+enum ExtremeOffset {
+  Huge = 1e21,
+  Infinite = 1 / 0,
+  MinusInfinite = -1 / 0,
+}
+
+namespace EnumTest {
+  type testIndex1 = Expect<Equal<Math.NormalizeIndex<Offset.Zero>, 0>>
+  type testIndex2 = Expect<Equal<Math.NormalizeIndex<Offset.Two>, 2>>
+  type testIndex3 = Expect<Equal<Math.NormalizeIndex<Offset>, 0 | 1 | 2>>
+  type testIndex4 = Expect<
+    Equal<Math.NormalizeIndex<NegativeOffset.MinusOne>, -1>
+  >
+  type testIndex5 = Expect<Equal<Math.NormalizeIndex<FractionalOffset.Half>, 0>>
+  type testIndex6 = Expect<
+    Equal<Math.NormalizeIndex<FractionalOffset.OneAndHalf>, 1>
+  >
+  type testIndex8 = Expect<Equal<Math.NormalizeIndex<Offset.One | 5>, 1 | 5>>
+  type testIndex9 = Expect<
+    Equal<Math.NormalizeIndex<ComputedOffset.Length>, number>
+  >
+  type testIndex10 = Expect<
+    Equal<Math.NormalizeIndex<ExtremeOffset.Huge>, 1e999>
+  >
+  type testIndex11 = Expect<
+    Equal<Math.NormalizeIndex<ExtremeOffset.Infinite>, 1e999>
+  >
+  type testIndex12 = Expect<
+    Equal<Math.NormalizeIndex<ExtremeOffset.MinusInfinite>, -1e999>
+  >
+
+  type testPosition1 = Expect<
+    Equal<Math.NormalizePosition<NegativeOffset.MinusOne>, 0>
+  >
+  type testPosition2 = Expect<
+    Equal<Math.NormalizePosition<FractionalOffset.OneAndHalf>, 1>
+  >
+  type testPosition3 = Expect<Equal<Math.NormalizePosition<Offset>, 0 | 1 | 2>>
+  type testPosition4 = Expect<
+    Equal<Math.NormalizePosition<ExtremeOffset.MinusInfinite>, 0>
+  >
+  type testPosition5 = Expect<
+    Equal<Math.NormalizePosition<ComputedOffset.Length>, number>
+  >
+
+  type testIsNegative1 = Expect<Equal<Math.IsNegative<Offset.Two>, false>>
+  type testIsNegative2 = Expect<
+    Equal<Math.IsNegative<NegativeOffset.MinusOne>, true>
+  >
+  type testIsNegative3 = Expect<
+    Equal<Math.IsNegative<ComputedOffset.Length>, boolean>
+  >
+  type testIsNegative4 = Expect<Equal<Math.IsNegative<number>, boolean>>
+}
+
 test('dummy test', () => expect(true).toBe(true))

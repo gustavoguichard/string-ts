@@ -537,3 +537,56 @@ describe('includesGuard', () => {
     })
   })
 })
+
+enum Offset {
+  Zero,
+  One,
+  Two,
+}
+enum NegativeOffset {
+  MinusOne = -1,
+}
+enum FractionalOffset {
+  OneAndHalf = 1.5,
+}
+declare enum ComputedOffset {
+  Length,
+}
+
+namespace EnumPositionTypeTests {
+  type test1 = Expect<Equal<Includes<'abc', 'a', Offset.One>, false>>
+  type test2 = Expect<Equal<Includes<'abc', 'b', Offset.One>, true>>
+  type test3 = Expect<
+    Equal<Includes<'abc', 'a', NegativeOffset.MinusOne>, true>
+  >
+  type test4 = Expect<
+    Equal<Includes<'abc', 'a', FractionalOffset.OneAndHalf>, false>
+  >
+  type test6 = Expect<Equal<Includes<'abc', 'a', Offset>, boolean>>
+  type test7 = Expect<Equal<Includes<'abc', 'c', Offset>, true>>
+  type test8 = Expect<Equal<Includes<'abc', 'a', Offset.One | 5>, false>>
+  type test9 = Expect<
+    Equal<Includes<'abc', 'a', ComputedOffset.Length>, boolean>
+  >
+  type test10 = Expect<
+    Equal<WhenIncludes<'abc' | 'bca' | 'xyz', 'a', Offset.Two>, 'bca'>
+  >
+}
+
+describe('includes with a numeric enum position', () => {
+  test('should resolve the member as its value', () => {
+    const result = includes('abc', 'a', Offset.One)
+    expect(result).toBe(false)
+    type test = Expect<Equal<typeof result, false>>
+  })
+
+  test('should narrow with includesGuard', () => {
+    const text = 'bca' as 'abc' | 'bca' | 'xyz'
+    if (includesGuard(text, 'a', Offset.Two)) {
+      type test = Expect<Equal<typeof text, 'bca'>>
+      expect(text).toBe('bca')
+    } else {
+      type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
+    }
+  })
+})

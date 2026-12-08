@@ -750,3 +750,63 @@ describe('endsWithGuard', () => {
     })
   })
 })
+
+enum Offset {
+  Zero,
+  One,
+  Two,
+}
+enum NegativeOffset {
+  MinusOne = -1,
+}
+enum FractionalOffset {
+  OneAndHalf = 1.5,
+}
+declare enum ComputedOffset {
+  Length,
+}
+
+namespace EnumPositionTypeTests {
+  type test1 = Expect<Equal<EndsWith<'abc', 'b', Offset.Two>, true>>
+  type test2 = Expect<Equal<EndsWith<'abc', 'c', Offset.Two>, false>>
+  type test3 = Expect<
+    Equal<EndsWith<'abc', 'a', NegativeOffset.MinusOne>, false>
+  >
+  type test4 = Expect<Equal<EndsWith<'abc', '', NegativeOffset.MinusOne>, true>>
+  type test5 = Expect<
+    Equal<EndsWith<'abc', 'a', FractionalOffset.OneAndHalf>, true>
+  >
+  type test7 = Expect<Equal<EndsWith<'abc', 'b', Offset>, boolean>>
+  type test8 = Expect<Equal<EndsWith<'abc', 'x', Offset>, false>>
+  type test9 = Expect<Equal<EndsWith<'abc', 'c', Offset.Two | 5>, boolean>>
+  type test10 = Expect<
+    Equal<EndsWith<'abc', 'b', Offset.Two | undefined>, boolean>
+  >
+  type test11 = Expect<
+    Equal<EndsWith<'abc', 'b', ComputedOffset.Length>, boolean>
+  >
+  type test12 = Expect<
+    Equal<WhenEndsWith<'abc' | 'abx' | 'xyz', 'b', Offset.Two>, 'abc' | 'abx'>
+  >
+  type test13 = Expect<
+    Equal<WhenEndsWith<string, 'c', NegativeOffset.MinusOne>, never>
+  >
+}
+
+describe('endsWith with a numeric enum position', () => {
+  test('should resolve the member as its value', () => {
+    const result = endsWith('abc', 'b', Offset.Two)
+    expect(result).toBe(true)
+    type test = Expect<Equal<typeof result, true>>
+  })
+
+  test('should narrow with endsWithGuard', () => {
+    const text = 'abc' as 'abc' | 'abx' | 'xyz'
+    if (endsWithGuard(text, 'b', Offset.Two)) {
+      type test = Expect<Equal<typeof text, 'abc' | 'abx'>>
+      expect(text).toBe('abc')
+    } else {
+      type test = Expect<Equal<typeof text, 'xyz'>>
+    }
+  })
+})

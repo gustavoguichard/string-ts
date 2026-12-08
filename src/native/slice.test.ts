@@ -158,6 +158,39 @@ namespace BrandedIndexTests {
   type testLong8 = Expect<Equal<Slice<Text300 | Text60, Index>, string>>
 }
 
+enum Offset {
+  Zero,
+  One,
+  Two,
+}
+enum NegativeOffset {
+  MinusOne = -1,
+}
+enum FractionalOffset {
+  Half = 0.5,
+  OneAndHalf = 1.5,
+}
+declare enum ComputedOffset {
+  Length,
+}
+
+namespace EnumIndexTests {
+  type test1 = Expect<Equal<Slice<'abc', Offset.One>, 'bc'>>
+  type test2 = Expect<Equal<Slice<'abc', 0, Offset.Two>, 'ab'>>
+  type test3 = Expect<Equal<Slice<'abc', Offset.One, Offset.Two>, 'b'>>
+  type test4 = Expect<Equal<Slice<'abc', NegativeOffset.MinusOne>, 'c'>>
+  type test5 = Expect<Equal<Slice<'abc', 0, NegativeOffset.MinusOne>, 'ab'>>
+  type test6 = Expect<Equal<Slice<'abc', FractionalOffset.OneAndHalf>, 'bc'>>
+  type test7 = Expect<Equal<Slice<'abc', 0, FractionalOffset.Half>, ''>>
+  type test9 = Expect<Equal<Slice<'abc', Offset>, 'abc' | 'bc' | 'c'>>
+  type test10 = Expect<Equal<Slice<'abc', Offset.One | 3>, 'bc' | ''>>
+  type test11 = Expect<
+    Equal<Slice<'ab' | 'abc', NegativeOffset.MinusOne>, 'b' | 'c'>
+  >
+  type test12 = Expect<Equal<Slice<'abc', ComputedOffset.Length>, string>>
+  type test13 = Expect<Equal<Slice<'abc', 0, ComputedOffset.Length>, string>>
+}
+
 namespace AnyTests {
   type test1 = Expect<Equal<Slice<any>, string>>
   type test2 = Expect<Equal<Slice<any, 0>, string>>
@@ -288,6 +321,16 @@ describe('slice', () => {
     const result2 = slice('abc', 0, index)
     expect(result2).toEqual('a')
     type test2 = Expect<Equal<typeof result2, string>>
+  })
+
+  test('should resolve a numeric enum member as its value', () => {
+    const result = slice('abc', Offset.One, Offset.Two)
+    expect(result).toEqual('b')
+    type test = Expect<Equal<typeof result, 'b'>>
+
+    const result2 = slice('abc', NegativeOffset.MinusOne)
+    expect(result2).toEqual('c')
+    type test2 = Expect<Equal<typeof result2, 'c'>>
   })
 
   test('should truncate non-integer indices toward zero', () => {

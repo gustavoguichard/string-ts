@@ -702,3 +702,69 @@ describe('startsWithGuard', () => {
     })
   })
 })
+
+enum Offset {
+  Zero,
+  One,
+  Two,
+}
+enum NegativeOffset {
+  MinusOne = -1,
+}
+enum FractionalOffset {
+  OneAndHalf = 1.5,
+}
+declare enum ComputedOffset {
+  Length,
+}
+
+namespace EnumPositionTypeTests {
+  type test1 = Expect<Equal<StartsWith<'abc', 'b', Offset.One>, true>>
+  type test2 = Expect<Equal<StartsWith<'abc', 'a', Offset.One>, false>>
+  type test3 = Expect<Equal<StartsWith<'abc', 'a', Offset.Zero>, true>>
+  type test4 = Expect<
+    Equal<StartsWith<'abc', 'a', NegativeOffset.MinusOne>, true>
+  >
+  type test5 = Expect<
+    Equal<StartsWith<'abc', 'b', FractionalOffset.OneAndHalf>, true>
+  >
+  type test7 = Expect<Equal<StartsWith<'abc', 'b', Offset>, boolean>>
+  type test8 = Expect<Equal<StartsWith<'abc', 'x', Offset>, false>>
+  type test9 = Expect<Equal<StartsWith<'abc', 'c', Offset.Two | 5>, boolean>>
+  type test10 = Expect<
+    Equal<StartsWith<'abc', 'b', ComputedOffset.Length>, boolean>
+  >
+  type test11 = Expect<
+    Equal<WhenStartsWith<'abc' | 'xbc' | 'xyz', 'b', Offset.One>, 'abc' | 'xbc'>
+  >
+  type test12 = Expect<
+    Equal<WhenStartsWith<string, 'a', NegativeOffset.MinusOne>, `a${string}`>
+  >
+  type test13 = Expect<
+    Equal<WhenStartsWith<string, 'a', Offset.One>, `${string}a${string}`>
+  >
+  type test14 = Expect<
+    Equal<
+      WhenStartsWith<'abc' | 'xyz', 'a', ComputedOffset.Length>,
+      'abc' | 'xyz'
+    >
+  >
+}
+
+describe('startsWith with a numeric enum position', () => {
+  test('should resolve the member as its value', () => {
+    const result = startsWith('abc', 'b', Offset.One)
+    expect(result).toBe(true)
+    type test = Expect<Equal<typeof result, true>>
+  })
+
+  test('should narrow with startsWithGuard', () => {
+    const text = 'abc' as 'abc' | 'xbc' | 'xyz'
+    if (startsWithGuard(text, 'b', Offset.One)) {
+      type test = Expect<Equal<typeof text, 'abc' | 'xbc'>>
+      expect(text).toBe('abc')
+    } else {
+      type test = Expect<Equal<typeof text, 'xyz'>>
+    }
+  })
+})

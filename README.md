@@ -427,6 +427,14 @@ const result7 = slice(str, 1.5, -5.5)
 //    ^ 'ello-'
 ```
 
+A member of a numeric enum works as its value:
+
+```ts
+enum Part { Hello = 0, World = 6 }
+const fromEnum = slice(str, Part.World)
+//    ^ 'world'
+```
+
 For a template literal type, the literal characters from the start index up to the first non-literal hole (such as `${string}`) are kept. A slice that takes any part of a hole is never a guessed literal: without an end index, a slice that starts before the hole keeps it as a template; otherwise the result is non-literal, usually `string`.
 
 ```ts

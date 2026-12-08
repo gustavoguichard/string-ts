@@ -1,4 +1,4 @@
-import type { IsNumberLiteral, IsStringLiteral } from '../internal/literals.js'
+import type { IsStringLiteral } from '../internal/literals.js'
 import type { Math } from '../internal/math.js'
 
 /**
@@ -43,6 +43,18 @@ type _ClampIndex<T extends string, index extends number> = index extends unknown
     : Math.NormalizeIndex<index>
   : never
 
+/**
+ * Whether indices that went through NormalizeIndex are literals. NormalizeIndex has already
+ * turned an enum member into its value and every non-literal number into `number`, so the
+ * enum check of IsNumberLiteral isn't needed here, and leaving it out keeps two generic
+ * Slice types, such as `Slice<T, S, number>` and `Slice<T, S, E>`, comparable.
+ */
+type _IsLiteralIndex<index extends number> = [index] extends [number]
+  ? [number] extends [index]
+    ? false
+    : true
+  : false
+
 /** Slice with startIndex and endIndex */
 type _Slice<
   T extends string,
@@ -51,7 +63,7 @@ type _Slice<
   _consumed extends unknown[] = [],
   _result extends string = '',
 > = _consumed extends []
-  ? IsNumberLiteral<startIndex | endIndex> extends true
+  ? _IsLiteralIndex<startIndex | endIndex> extends true
     ? _SliceWalk<T, startIndex, endIndex, _consumed, _result>
     : string
   : _SliceWalk<T, startIndex, endIndex, _consumed, _result>
@@ -96,7 +108,7 @@ type _SliceStart<
   startIndex extends number,
   _consumed extends unknown[] = [],
 > = _consumed extends []
-  ? IsNumberLiteral<startIndex> extends true
+  ? _IsLiteralIndex<startIndex> extends true
     ? _SliceStartWalk<T, startIndex, _consumed>
     : string
   : _SliceStartWalk<T, startIndex, _consumed>

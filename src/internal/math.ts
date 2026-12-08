@@ -1,5 +1,6 @@
 import type { Length } from '../native/length.js'
 import type { TupleOf } from './internals.js'
+import type { IsNumberLiteral } from './literals.js'
 
 namespace Math {
   export type Subtract<A extends number, B extends number> = number extends
@@ -10,8 +11,18 @@ namespace Math {
       ? U['length']
       : 0
 
+  /**
+   * Whether a number is negative: `true` or `false` for a literal, `boolean` for a non-literal `number`.
+   * A member of a numeric enum is checked by its value, and a non-literal enum member gives `boolean`.
+   * IsNegative<-1> is true, IsNegative<0> is false.
+   * T: The number to check.
+   */
   export type IsNegative<T extends number> = number extends T
-    ? boolean
+    ? IsNumberLiteral<T> extends true
+      ? `${T}` extends `-${number}`
+        ? true
+        : false
+      : boolean
     : `${T}` extends `-${number}`
       ? true
       : false
@@ -30,13 +41,16 @@ namespace Math {
    * past the end of any string in either direction.
    * Each member of a union is converted on its own; a non-literal `number`, or a branded one such as
    * `number & { __brand: 'Index' }`, becomes `number`.
+   * A member of a numeric enum is converted from its value, so with `enum E { Zero, One }`,
+   * NormalizeIndex<E.One> is 1 and NormalizeIndex<E> is 0 | 1; a non-literal enum member,
+   * such as `A = 'abc'.length`, becomes `number`.
    * NormalizeIndex<1.5> is 1, NormalizeIndex<-1.5> is -1, NormalizeIndex<-0.5> and NormalizeIndex<1e-7> are 0,
    * NormalizeIndex<5000> is 5000, NormalizeIndex<1e21> is Infinity.
    * N: The number to convert.
    */
   export type NormalizeIndex<N extends number> = N extends unknown
     ? number extends N
-      ? number
+      ? _NormalizeEnumMember<N>
       : N extends object
         ? number
         : `${N}` extends `${string}e-${string}`
@@ -52,11 +66,22 @@ namespace Math {
                   : N
     : never
 
+  type _NormalizeEnumMember<N extends number> = `${number}` extends `${N}`
+    ? number
+    : `${N}` extends `${infer value extends number}`
+      ? NormalizeIndex<value>
+      : `${N}` extends 'Infinity'
+        ? 1e999
+        : `${N}` extends '-Infinity'
+          ? -1e999
+          : number
+
   /**
    * Converts a number used as a search position to the whole number the runtime uses,
    * as `String.prototype.startsWith`, `includes` and `endsWith` do: like NormalizeIndex,
    * but a negative position of any size, `-Infinity` included, is clamped to 0.
-   * Each member of a union is converted on its own; a non-literal or branded number becomes `number`.
+   * Each member of a union is converted on its own; a numeric enum member is converted from its value,
+   * and a non-literal or branded number becomes `number`.
    * NormalizePosition<1.5> is 1, NormalizePosition<-5000> and NormalizePosition<-1e999> are 0,
    * NormalizePosition<5000> is 5000, NormalizePosition<1e21> is Infinity.
    * N: The position to convert.

@@ -92,6 +92,45 @@ namespace TruncateBrandedLengthTests {
   type test2 = Expect<Equal<Truncate<'Hello, world', Size | 5>, string>>
 }
 
+enum Size {
+  Zero,
+  Two = 2,
+  Eight = 8,
+  Twenty = 20,
+}
+enum NegativeSize {
+  MinusOne = -1,
+}
+enum FractionalSize {
+  EightAndHalf = 8.5,
+}
+declare enum ComputedSize {
+  Length,
+}
+
+namespace TruncateEnumLengthTests {
+  type test1 = Expect<Equal<Truncate<'Hello, world', Size.Two, ''>, 'He'>>
+  type test2 = Expect<Equal<Truncate<'Hello, world', Size.Eight>, 'Hello...'>>
+  type test3 = Expect<
+    Equal<Truncate<'Hello, world', Size.Twenty>, 'Hello, world'>
+  >
+  type test4 = Expect<
+    Equal<Truncate<'Hello, world', NegativeSize.MinusOne>, '...'>
+  >
+  type test5 = Expect<
+    Equal<Truncate<'Hello, world', FractionalSize.EightAndHalf>, 'Hello...'>
+  >
+  type test7 = Expect<
+    Equal<Truncate<'Hello, world', Size>, '...' | 'Hello...' | 'Hello, world'>
+  >
+  type test8 = Expect<
+    Equal<Truncate<'Hello, world', Size.Eight | 5>, 'Hello...' | 'He...'>
+  >
+  type test9 = Expect<
+    Equal<Truncate<'Hello, world', ComputedSize.Length>, string>
+  >
+}
+
 describe('truncate', () => {
   test('truncate small sentence does nothing', () => {
     const expected = 'Hello' as const
@@ -313,5 +352,11 @@ describe('truncate', () => {
       expect(result).toEqual(expected)
       type test = Expect<Equal<typeof result, typeof expected>>
     })
+  })
+
+  test('resolves a numeric enum member as its value', () => {
+    const result = truncate('Hello, world', Size.Eight)
+    expect(result).toEqual('Hello...')
+    type test = Expect<Equal<typeof result, 'Hello...'>>
   })
 })

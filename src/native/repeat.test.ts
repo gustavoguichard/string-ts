@@ -15,6 +15,27 @@ namespace TypeTests {
   type test10 = Expect<Equal<Repeat<'a', 46>, string>>
 }
 
+enum Count {
+  Zero,
+  One,
+  Two,
+}
+enum NegativeCount {
+  MinusOne = -1,
+}
+declare enum ComputedCount {
+  Three,
+}
+
+namespace EnumCountTests {
+  type test1 = Expect<Equal<Repeat<'ab', Count.Two>, 'abab'>>
+  type test2 = Expect<Equal<Repeat<'ab', Count.Zero>, ''>>
+  type test3 = Expect<Equal<Repeat<'ab', Count>, '' | 'ab' | 'abab'>>
+  type test4 = Expect<Equal<Repeat<'ab', NegativeCount.MinusOne>, never>>
+  type test6 = Expect<Equal<Repeat<'ab', Count.One | 3>, 'ab' | 'ababab'>>
+  type test7 = Expect<Equal<Repeat<'ab', ComputedCount.Three>, string>>
+}
+
 describe('repeat', () => {
   test('should repeat the string by a given number of times', () => {
     const data = 'abc'
@@ -47,5 +68,11 @@ describe('repeat', () => {
     const result = repeat('═', 80)
     expect(result).toEqual('═'.repeat(80))
     type test = Expect<Equal<typeof result, string>>
+  })
+
+  test('should resolve a numeric enum member as its value', () => {
+    const result = repeat('ab', Count.Two)
+    expect(result).toEqual('abab')
+    type test = Expect<Equal<typeof result, 'abab'>>
   })
 })

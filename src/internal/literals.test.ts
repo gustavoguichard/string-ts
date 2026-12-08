@@ -67,4 +67,30 @@ namespace LiteralsTests {
   >
 }
 
+enum Offset {
+  Zero,
+  One,
+  Two,
+}
+enum NegativeOffset {
+  MinusOne = -1,
+}
+enum FractionalOffset {
+  Half = 0.5,
+}
+declare enum ComputedOffset {
+  Length,
+}
+
+namespace NumberLiteralEnumTests {
+  type test1 = Expect<Equal<IsNumberLiteral<Offset.One>, true>>
+  type test2 = Expect<Equal<IsNumberLiteral<Offset>, true>>
+  type test3 = Expect<Equal<IsNumberLiteral<NegativeOffset.MinusOne>, true>>
+  type test4 = Expect<Equal<IsNumberLiteral<FractionalOffset.Half>, true>>
+  type test6 = Expect<Equal<IsNumberLiteral<Offset.One | 5>, true>>
+  type test7 = Expect<Equal<IsNumberLiteral<ComputedOffset.Length>, false>>
+  type test8 = Expect<Equal<IsNumberLiteral<ComputedOffset.Length | 5>, false>>
+  type test9 = Expect<Equal<IsNumberLiteral<any>, false>>
+}
+
 test('dummy test', () => expect(true).toBe(true))

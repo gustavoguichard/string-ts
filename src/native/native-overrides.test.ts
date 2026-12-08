@@ -538,3 +538,37 @@ describe('String.prototype.slice with a number index', () => {
     type test3 = Expect<Equal<typeof result3, string>>
   })
 })
+
+enum Offset {
+  Zero,
+  One,
+  Two,
+}
+
+describe('String.prototype methods with a numeric enum index', () => {
+  test('should resolve the member as its value', () => {
+    const char = 'abc'.charAt(Offset.One)
+    expect(char).toEqual('b')
+    type test1 = Expect<Equal<typeof char, 'b'>>
+
+    const sliced = 'abc'.slice(Offset.One, Offset.Two)
+    expect(sliced).toEqual('b')
+    type test2 = Expect<Equal<typeof sliced, 'b'>>
+
+    const starts = 'abc'.startsWith('b', Offset.One)
+    expect(starts).toBe(true)
+    type test3 = Expect<Equal<typeof starts, true>>
+
+    const included = 'abc'.includes('a', Offset.One)
+    expect(included).toBe(false)
+    type test4 = Expect<Equal<typeof included, false>>
+
+    const ends = 'abc'.endsWith('b', Offset.Two)
+    expect(ends).toBe(true)
+    type test5 = Expect<Equal<typeof ends, true>>
+
+    const repeated = 'ab'.repeat(Offset.Two)
+    expect(repeated).toEqual('abab')
+    type test6 = Expect<Equal<typeof repeated, 'abab'>>
+  })
+})

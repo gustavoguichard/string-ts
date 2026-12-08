@@ -62,6 +62,31 @@ namespace HugeIndexTests {
   type test4 = Expect<Equal<CharAt<'abc', 1e999 | 1>, '' | 'b'>>
 }
 
+enum Offset {
+  Zero,
+  One,
+  Two,
+}
+enum NegativeOffset {
+  MinusOne = -1,
+}
+enum FractionalOffset {
+  OneAndHalf = 1.5,
+}
+declare enum ComputedOffset {
+  Length,
+}
+
+namespace EnumIndexTests {
+  type test1 = Expect<Equal<CharAt<'abc', Offset.One>, 'b'>>
+  type test2 = Expect<Equal<CharAt<'abc', Offset>, 'a' | 'b' | 'c'>>
+  type test3 = Expect<Equal<CharAt<'abc', NegativeOffset.MinusOne>, ''>>
+  type test4 = Expect<Equal<CharAt<'abc', FractionalOffset.OneAndHalf>, 'b'>>
+  type test6 = Expect<Equal<CharAt<'abc', Offset.One | 5>, 'b' | ''>>
+  type test7 = Expect<Equal<CharAt<'ab' | 'abc', Offset.Two>, '' | 'c'>>
+  type test8 = Expect<Equal<CharAt<'abc', ComputedOffset.Length>, string>>
+}
+
 describe('charAt', () => {
   test('should get the character of a string at the given index in both type and runtime level', () => {
     const data = 'some nice string'
@@ -136,5 +161,11 @@ describe('charAt', () => {
     const result = charAt('abc', index)
     expect(result).toEqual('')
     type test = Expect<Equal<typeof result, string>>
+  })
+
+  test('should resolve a numeric enum member as its value', () => {
+    const result = charAt('abc', Offset.Two)
+    expect(result).toEqual('c')
+    type test = Expect<Equal<typeof result, 'c'>>
   })
 })

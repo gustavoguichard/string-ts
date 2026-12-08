@@ -1,9 +1,15 @@
 /**
- * Returns true if input number type is a literal
+ * Returns true if input number type is a literal or a union of literals.
+ * A member of a numeric enum counts as the literal of its value, and the enum
+ * type itself as the union of its members, although TypeScript lets a plain
+ * `number` be assigned to them. A non-literal enum member, such as
+ * `A = 'abc'.length`, doesn't count.
  */
 type IsNumberLiteral<T extends number> = [T] extends [number]
   ? [number] extends [T]
-    ? false
+    ? `${number}` extends `${T}`
+      ? false
+      : true
     : true
   : false
 
