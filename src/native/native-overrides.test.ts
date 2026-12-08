@@ -444,3 +444,27 @@ describe('String.prototype.slice with a number index', () => {
     type test3 = Expect<Equal<typeof result3, string>>
   })
 })
+
+describe('String.prototype position methods as values', () => {
+  test('are assignable to a function type with an optional position', () => {
+    type Check = (this: string, search: string, position?: number) => boolean
+    const checks: Check[] = [
+      String.prototype.includes,
+      String.prototype.startsWith,
+      String.prototype.endsWith,
+    ]
+    expect(checks.map((check) => check.call('abc', 'b', 1))).toEqual([
+      true,
+      true,
+      false,
+    ])
+  })
+
+  test('can be bound and passed as a callback typed with an optional position', () => {
+    const run = (fn: (search: string, position?: number) => boolean) =>
+      fn('b', 1)
+    expect(run('abc'.includes.bind('abc'))).toBe(true)
+    expect(run('abc'.startsWith.bind('abc'))).toBe(true)
+    expect(run('abc'.endsWith.bind('abc'))).toBe(false)
+  })
+})
