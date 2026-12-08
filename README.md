@@ -131,7 +131,7 @@ str.split('-')
 //  ^? ['hello', 'world']
 ```
 
-The `position` argument of `startsWith`, `endsWith` and `includes` follows the same rule as the functions: it gives an exact result when it is omitted or a whole-number literal under 1000, and `boolean` otherwise.
+The `position` argument of `startsWith`, `endsWith` and `includes` follows the same rule as the functions: it gives an exact result when it is omitted or a whole-number literal under 1000, and `boolean` otherwise (`true` for an empty search).
 
 ```ts
 declare const position: number
@@ -570,23 +570,23 @@ const result = trimStart(str)
 
 ## Type guards
 
-These are [type-guard](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#using-type-predicates) versions of [`includes`](#includes), [`startsWith`](#startswith), and [`endsWith`](#endswith). Instead of returning a strongly-typed boolean, they **narrow** the input string: the `if` branch keeps the members of a string-literal union that pass the check and the `else` branch keeps the ones that fail it. A `string` or template literal text is narrowed to a pattern in the `if` branch and kept as it is in the `else` branch.
+These are [type-guard](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#using-type-predicates) versions of [`includes`](#includes), [`startsWith`](#startswith), and [`endsWith`](#endswith). Instead of returning a strongly-typed boolean, they **narrow** a union of literal strings in both branches: the `if` branch keeps the members that pass the check and the `else` branch keeps the ones that fail it.
 
 ```ts
 import { endsWithGuard } from 'string-ts'
 
-declare const file: string
+declare const file: 'index.ts' | 'package.json' | 'tsconfig.json'
 
 if (endsWithGuard(file, '.json')) {
   file
-  //  ^ `${string}.json`
+  //  ^ 'package.json' | 'tsconfig.json'
 } else {
   file
-  //  ^ string
+  //  ^ 'index.ts'
 }
 ```
 
-When a literal member could pass or fail, for example with a `string` search or a position typed `number`, the call doesn't narrow in either branch. See [Type guards that can't decide](#type-guards-that-cant-decide).
+They narrow only when the answer is known for every member of the text. A `string` or template literal text (unless the check is certain, as with an empty search), a `string` search, a union of searches that splits a member, or a position that isn't a whole-number literal under 1000 leaves it open, and the call then narrows neither branch: both keep the text as it is. See [Type guards that can't decide](#type-guards-that-cant-decide).
 
 _Note: a TypeScript type predicate always surfaces a plain `boolean` to the caller, so these functions trade the literal `true`/`false` return of their counterparts for the ability to narrow. Reach for the plain function when you want the literal boolean, and for the `*Guard` function when you want narrowing._
 
@@ -623,6 +623,23 @@ declare const reportType: 'HouseCalendar' | 'SenateCalendar'
 if (startsWithGuard(reportType, 'House')) {
   reportType
   //  ^ 'HouseCalendar'
+} else {
+  reportType
+  //  ^ 'SenateCalendar'
+}
+```
+
+A template literal member is narrowed too when the check is certain for it:
+
+```ts
+declare const path: 'about' | `/users/${string}`
+
+if (startsWithGuard(path, '/users')) {
+  path
+  //  ^ `/users/${string}`
+} else {
+  path
+  //  ^ 'about'
 }
 ```
 
@@ -638,6 +655,9 @@ declare const reportType: 'HouseCalendar' | 'HouseFirstReading'
 if (endsWithGuard(reportType, 'Calendar')) {
   reportType
   //  ^ 'HouseCalendar'
+} else {
+  reportType
+  //  ^ 'HouseFirstReading'
 }
 ```
 
@@ -1202,7 +1222,8 @@ TypeScript has an internal limit on how deeply it can evaluate recursive types. 
 | `length` / `Length` | ≤ 998 chars | Compile error (TS2589) |
 | `padStart` / `PadStart`, `padEnd` / `PadEnd` | string ≤ 998 chars and target length ≤ 999, whatever the padding | Compile error (TS2589) |
 | `charAt` / `CharAt`, `truncate` / `Truncate`, `slice` / `Slice` with a negative index | string ≤ 998 chars | Compile error (TS2589) |
-| `endsWith` / `EndsWith` | string ≤ 999 chars | Compile error (TS2589) |
+| `endsWith` / `EndsWith` | text ≤ 999 chars without a position; position ≤ 998 with one, at any text length | Compile error (TS2589); a position of 1000 or more gives `boolean` |
+| `startsWith` / `StartsWith`, `includes` / `Includes` | search ≤ 998 chars (`startsWith`); position ≤ 998 | Compile error (TS2589); a position of 1000 or more gives `boolean` |
 
 Runtime behaviour is unaffected — only the inferred type changes: it widens, or the call doesn't compile.
 
@@ -1235,15 +1256,17 @@ The text and the search must be string literals, or unions of them, for an exact
 
 ### Type guards that can't decide
 
-`includesGuard`, `startsWithGuard` and `endsWithGuard` narrow only when they can tell, for each literal member of the text, whether it passes. When a member could go either way, as with a `string` search, a union of searches that splits a member, or a position that isn't a whole-number literal, the call returns a plain `boolean` and narrows neither branch.
+`includesGuard`, `startsWithGuard` and `endsWithGuard` narrow only when the check is `true` or `false` for every member of the text. When it could go either way for some member, as with a `string` text, a `string` search, a union of searches that splits a member, or a position that isn't a whole-number literal under 1000, both branches keep the text as it is.
 
 ```ts
-declare const reportType: 'HouseCalendar' | 'SenateCalendar'
-declare const prefix: 'House' | 'Senate'
+declare const path: string
 
-if (startsWithGuard(reportType, prefix)) {
-  reportType
-  //  ^ 'HouseCalendar' | 'SenateCalendar'
+if (startsWithGuard(path, '/api')) {
+  path
+  //  ^ string
+} else {
+  path
+  //  ^ string
 }
 ```
 

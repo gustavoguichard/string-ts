@@ -58,14 +58,14 @@ export function includes<
 
 /**
  * The type `includesGuard` narrows its text to: the members for which
- * `Includes` isn't `false`, with a non-literal member such as `string`
- * narrowed to the strings that include the search.
+ * `Includes` isn't `false`. A member whose result isn't known, such as
+ * `string`, is kept as it is.
  * T: The union to filter.
  * S: The string to search for.
  * P: The position to start the search.
  * @example
  * WhenIncludes<'abc' | 'xyz', 'b'> // 'abc'
- * WhenIncludes<string, 'b'> // `${string}b${string}`
+ * WhenIncludes<string, 'b'> // string
  */
 export type WhenIncludes<
   T extends string,
@@ -84,12 +84,15 @@ type _UndecidedIncludes<
   : never
 
 /**
- * A type-guard version of `includes`. It narrows the text in both branches,
- * a non-literal text such as `string` to the strings that include the search
- * in the true branch. When a literal member may or may not include it (a
- * non-literal search, or a position that isn't a whole-number literal) it
- * doesn't narrow. It returns a plain `boolean`, as a type predicate can't
- * also surface the literal `true`/`false`.
+ * A type-guard version of `includes`. It narrows a union of literal strings in
+ * both branches, to the members that include the search in the true branch and
+ * to the others in the false branch. It doesn't narrow when the answer isn't
+ * known for some member, for example with a `string` or template text (unless
+ * the check is certain, as with an empty search), a `string` search, a union of
+ * searches or positions that splits a member, or a position that isn't a
+ * whole-number literal under 1000. Both branches then keep the text as it is.
+ * It returns a plain `boolean`, as a type predicate can't also surface the
+ * literal `true`/`false`.
  * @param text the string to search
  * @param search the string to search with
  * @param position the index to start search at
@@ -98,6 +101,8 @@ type _UndecidedIncludes<
  * declare const x: 'HouseCalendar' | 'SenateCalendar' | 'HouseFirstReading'
  * if (includesGuard(x, 'Calendar')) {
  *   x // 'HouseCalendar' | 'SenateCalendar'
+ * } else {
+ *   x // 'HouseFirstReading'
  * }
  */
 export function includesGuard<
