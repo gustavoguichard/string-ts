@@ -1240,7 +1240,7 @@ The `position` of `includes`, `startsWith` and `endsWith` (and of their type gua
 | An enum member with a whole-number value from -999 to 999 | Exact | Exact |
 | A whole-number literal below -999 | Exact (counts as 0) | `string` |
 | A whole-number literal of 1000 or more | `boolean` | `string` |
-| `number`, a fraction such as `1.5`, a number like `1e21`, an enum member with a fractional value, or a branded number such as `number & { __brand: 'id' }` | `boolean` | `string` |
+| `number`, a fraction such as `1.5`, a number printed with an exponent such as `1e21` or `-1e21`, an enum member with a fractional value, or a branded number such as `number & { __brand: 'id' }` | `boolean` | `string` |
 | A position that may be `undefined`, such as `2 \| undefined` | `Includes`, `StartsWith` and `EndsWith` give the union of both results; the functions, their type guards and their native overrides drop `undefined` from a literal position, see [Other rare inputs](#other-rare-inputs); `number \| undefined` gives `boolean` | `Slice` gives the union of both results for the end index; for the function, see [Other rare inputs](#other-rare-inputs) |
 
 ```ts
@@ -1253,6 +1253,8 @@ const largeIndex = slice('abcde', 1000)
 ```
 
 The text and the search must be string literals, or unions of them, for an exact result. A union of searches is checked member by member, so `includes('abc', search)` with `search: 'a' | 'x'` is `boolean`. A branded whole number such as `1 & { __brand: 'id' }` counts as a branded number, except on TypeScript 5.0, where it reads as the plain literal.
+
+`endsWith` passed through a generic wrapper loses its exact result: with `wrap` typed `<A extends unknown[], R>(fn: (...args: A) => R) => (...args: A) => R`, `wrap(endsWith)('abc', 'c')` is `boolean`. `includes` and `startsWith` keep theirs.
 
 ### Type guards that can't decide
 
@@ -1268,6 +1270,17 @@ if (startsWithGuard(path, '/api')) {
   path
   //  ^ string
 }
+```
+
+For the same reason, a callback that combines another check with a guard on a `string` is not a type guard itself: `paths.filter((path) => path !== null && startsWithGuard(path, '/api'))` gives `(string | null)[]`. Narrow in a step of its own instead:
+
+```ts
+declare const paths: (string | null)[]
+
+const apiPaths = paths
+  .filter((path): path is string => path !== null)
+  .filter((path) => startsWithGuard(path, '/api'))
+//    ^ string[]
 ```
 
 ### Other rare inputs

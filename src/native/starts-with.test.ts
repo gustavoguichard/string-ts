@@ -394,6 +394,19 @@ describe('startsWithGuard', () => {
       type test = Expect<Equal<typeof picked, string[]>>
       expect(picked).toEqual(['ann', 'bob'])
     })
+    test('does not turn a combined check on a string into a type guard', () => {
+      const paths: (string | null)[] = ['/api/users', null, '/home']
+      const combined = paths.filter(
+        (path) => path !== null && startsWithGuard(path, '/api')
+      )
+      const stepped = paths
+        .filter((path): path is string => path !== null)
+        .filter((path) => startsWithGuard(path, '/api'))
+      type test1 = Expect<Equal<typeof combined, (string | null)[]>>
+      type test2 = Expect<Equal<typeof stepped, string[]>>
+      expect(combined).toEqual(['/api/users'])
+      expect(stepped).toEqual(['/api/users'])
+    })
     test('works with some and find', () => {
       expect(fruits.some((fruit) => startsWithGuard(fruit, 'b'))).toBe(true)
       const found: Fruit | undefined = fruits.find((fruit) =>

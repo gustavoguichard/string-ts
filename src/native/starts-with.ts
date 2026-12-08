@@ -65,9 +65,9 @@ export function startsWith<
 }
 
 /**
- * The type `startsWithGuard` narrows its text to: the members for which
- * `StartsWith` isn't `false`. A member whose result isn't known, such as
- * `string`, is kept as it is.
+ * The members of a union of texts for which `StartsWith` isn't `false`. It is the
+ * type `startsWithGuard` gives its text in the if branch, when it narrows. A member
+ * whose result isn't known, such as `string`, is kept as it is.
  * T: The union to filter.
  * S: The string to search for.
  * P: The position to start the search.
