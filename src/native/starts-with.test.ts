@@ -20,6 +20,66 @@ namespace TypeTests {
   type test12 = Expect<Equal<StartsWith<'abc' | 'axy', 'a'>, true>>
 }
 
+namespace PositionTypeTests {
+  type test1 = Expect<Equal<StartsWith<'abc', 'a', -1>, true>>
+  type test2 = Expect<Equal<StartsWith<'abc', 'b', -1>, false>>
+  type test3 = Expect<Equal<StartsWith<'abc', 'a', 3>, false>>
+  type test4 = Expect<Equal<StartsWith<'abc', '', 3>, true>>
+  type test5 = Expect<Equal<StartsWith<'abc', '', 10>, true>>
+  type test6 = Expect<Equal<StartsWith<'ab', 'a', -1 | 2>, boolean>>
+  type test7 = Expect<Equal<StartsWith<'ab', 'a', -1 | -2>, true>>
+  type test8 = Expect<Equal<StartsWith<'abc', 'b', 1 | 2>, boolean>>
+  type test9 = Expect<Equal<StartsWith<'abc', 'c', 2 | 9>, boolean>>
+  type test10 = Expect<Equal<StartsWith<'abc', 'x', -1 | 1>, false>>
+  type test11 = Expect<Equal<StartsWith<'abc', 'b', 1.5>, true>>
+  type test12 = Expect<Equal<StartsWith<'abc', 'a', 0.5>, true>>
+  type test13 = Expect<Equal<StartsWith<'abc', 'a', -0.5>, true>>
+  type test14 = Expect<Equal<StartsWith<'abc', 'a', -1.5>, true>>
+  type test15 = Expect<Equal<StartsWith<'abc', 'c', 2.7>, true>>
+  type test16 = Expect<Equal<StartsWith<'abc', 'b', 2.7>, false>>
+  type test17 = Expect<Equal<StartsWith<'abc', 'a', 9.5>, false>>
+  type test18 = Expect<Equal<StartsWith<'abc', '', 9.5>, true>>
+  type test19 = Expect<Equal<StartsWith<'abc', 'b', 1 | 1.5>, true>>
+  type test20 = Expect<Equal<StartsWith<'abc', 'a', 0.5 | 1.5>, boolean>>
+  type test21 = Expect<Equal<StartsWith<'abc', 'a', 1e-7>, true>>
+  type test22 = Expect<Equal<StartsWith<'abc', 'a', 1e21>, false>>
+  type test23 = Expect<Equal<StartsWith<'abc', '', 1e21>, true>>
+  type test24 = Expect<Equal<StartsWith<'abc', 'a', 1e999>, false>>
+  type test25 = Expect<Equal<StartsWith<'abc', 'a', -1e999>, true>>
+  type test26 = Expect<Equal<StartsWith<'abc' | 'xbc', 'b', 1.5>, true>>
+  type test27 = Expect<Equal<StartsWith<'ab' | 'abc', 'c', 2.5>, boolean>>
+  type test28 = Expect<Equal<StartsWith<`abc${string}`, 'b', 1.5>, true>>
+  type test29 = Expect<Equal<StartsWith<string, 'a', 1e21>, false>>
+  type test30 = Expect<Equal<StartsWith<string, '', 1e21>, true>>
+  type test31 = Expect<Equal<StartsWith<`abc${string}`, 'a', 1e21>, false>>
+  type test32 = Expect<Equal<StartsWith<string, 'a', 1e999>, false>>
+  type test33 = Expect<Equal<StartsWith<string, 'a', 0.5>, boolean>>
+  type test34 = Expect<Equal<StartsWith<string, 'a', 0.000001>, boolean>>
+  type test35 = Expect<Equal<StartsWith<string, 'a', 0.9>, boolean>>
+  type test36 = Expect<Equal<StartsWith<Uppercase<string>, 'A', 0.9>, boolean>>
+  type test37 = Expect<Equal<StartsWith<`abc${string}`, 'a', 0.5>, true>>
+  type test38 = Expect<Equal<StartsWith<`abc${string}`, 'x', 3.5>, boolean>>
+  type test39 = Expect<Equal<StartsWith<`abc${string}`, 'a', 3.5>, boolean>>
+  type test40 = Expect<Equal<StartsWith<`abc${string}`, 'x', 3 | 3.5>, boolean>>
+}
+
+namespace FallbackTypeTests {
+  type test1 = Expect<
+    Equal<
+      Parameters<typeof startsWith>,
+      [text: string, search: string, position?: number]
+    >
+  >
+  type test2 = Expect<
+    Equal<
+      Parameters<typeof startsWithGuard>,
+      [text: string, search: string, position?: number]
+    >
+  >
+  type test3 = Expect<Equal<ReturnType<typeof startsWith>, boolean>>
+  type test4 = Expect<Equal<ReturnType<typeof startsWithGuard>, boolean>>
+}
+
 describe('startsWith', () => {
   const text = 'abc'
 
@@ -61,6 +121,147 @@ describe('startsWith', () => {
       type test = Expect<Equal<typeof result, false>>
     })
   })
+
+  describe('with a union of positions', () => {
+    test('should resolve each position on its own', () => {
+      const position = -1 as -1 | 2
+      const result = startsWith('ab', 'a', position)
+      expect(result).toEqual(true)
+      const atTwo = startsWith('ab', 'a', 2)
+      expect(atTwo).toEqual(false)
+      type test = Expect<Equal<typeof result, boolean>>
+      type test2 = Expect<Equal<typeof atTwo, false>>
+    })
+    test('should return true when every position matches', () => {
+      const position = -1 as -1 | -2
+      const result = startsWith('ab', 'a', position)
+      expect(result).toEqual(true)
+      const atMinusTwo = startsWith('ab', 'a', -2)
+      expect(atMinusTwo).toEqual(true)
+      type test = Expect<Equal<typeof result, true>>
+      type test2 = Expect<Equal<typeof atMinusTwo, true>>
+    })
+  })
+
+  describe('with a non-integer offset', () => {
+    test('should truncate a fraction toward zero', () => {
+      const result = startsWith(text, 'b', 1.5)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, true>>
+    })
+    test('should truncate a fraction below one to zero', () => {
+      const result = startsWith(text, 'a', 0.5)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, true>>
+    })
+    test('should treat a negative fraction as zero', () => {
+      const result = startsWith(text, 'a', -0.5)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, true>>
+    })
+    test('should return false when the truncated offset does not match', () => {
+      const result = startsWith(text, 'b', 2.7)
+      expect(result).toEqual(false)
+      type test = Expect<Equal<typeof result, false>>
+    })
+    test('should truncate a tiny exponent to zero', () => {
+      const result = startsWith(text, 'a', 1e-7)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, true>>
+    })
+    test('should only match an empty search past a huge exponent', () => {
+      const result = startsWith(text, 'a', 1e21)
+      expect(result).toEqual(false)
+      type test = Expect<Equal<typeof result, false>>
+      const empty = startsWith(text, '', 1e21)
+      expect(empty).toEqual(true)
+      type test2 = Expect<Equal<typeof empty, true>>
+    })
+    test('should only match an empty search past an infinite offset', () => {
+      const result = startsWith(text, 'a', Infinity as 1e999)
+      expect(result).toEqual(false)
+      type test = Expect<Equal<typeof result, false>>
+    })
+  })
+
+  describe('with a position that may be undefined', () => {
+    test('should cover both a missing and a given fraction', () => {
+      const position = undefined as 1.5 | undefined
+      const result = startsWith(text, 'b', position)
+      expect(result).toEqual(false)
+      const atPosition = startsWith(text, 'b', 1.5)
+      expect(atPosition).toEqual(true)
+      type test = Expect<Equal<typeof result, boolean>>
+      type test2 = Expect<Equal<typeof atPosition, true>>
+    })
+    test('should cover both a missing and a given integer', () => {
+      const position = 2 as 2 | undefined
+      const result = startsWith(text, 'c', position)
+      expect(result).toEqual(true)
+      const missing = startsWith(text, 'c', undefined)
+      expect(missing).toEqual(false)
+      type test = Expect<Equal<typeof result, boolean>>
+      type test2 = Expect<Equal<typeof missing, false>>
+    })
+    test('should keep a literal when both cases agree', () => {
+      const position = undefined as 1 | undefined
+      const result = startsWith('aa', 'a', position)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, true>>
+    })
+    test('should treat an explicit undefined as 0', () => {
+      const result = startsWith(text, 'a', undefined)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, true>>
+    })
+    test('should treat a missing position as 0', () => {
+      const result = startsWith(text, 'b')
+      expect(result).toEqual(false)
+      type test = Expect<Equal<typeof result, false>>
+    })
+  })
+
+  describe('when called indirectly', () => {
+    test('should accept two arguments as its parameters', () => {
+      const args: Parameters<typeof startsWith> = ['abc', 'b']
+      const result = startsWith(...args)
+      expect(result).toEqual(false)
+      type test = Expect<Equal<typeof result, boolean>>
+    })
+    test('should accept call with two arguments', () => {
+      const result = startsWith.call(undefined, 'abc', 'b')
+      expect(result).toEqual(false)
+      type test = Expect<Equal<typeof result, boolean>>
+    })
+    test('should accept call with three arguments', () => {
+      const result = startsWith.call(undefined, 'abc', 'b', 1)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, boolean>>
+    })
+    test('should accept apply', () => {
+      const result = startsWith.apply(undefined, ['abc', 'b'])
+      expect(result).toEqual(false)
+      type test = Expect<Equal<typeof result, boolean>>
+    })
+    test('should accept bind', () => {
+      const result = startsWith.bind(undefined, 'abc')('b')
+      expect(result).toEqual(false)
+      type test = Expect<Equal<typeof result, boolean>>
+    })
+    test('should accept a spread position that may be missing', () => {
+      const rest = [1] as [] | [number]
+      const result = startsWith('abc', 'b', ...rest)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, boolean>>
+    })
+    test('should be accepted by a generic higher-order function', () => {
+      const run = <A extends unknown[], R>(fn: (...args: A) => R, ...args: A) =>
+        fn(...args)
+      const result = run(startsWith, 'abc', 'b')
+      expect(result).toEqual(false)
+      type test = Expect<Equal<typeof result, boolean>>
+    })
+  })
 })
 
 namespace GuardTypeTests {
@@ -77,6 +278,15 @@ namespace GuardTypeTests {
   // honors the position argument
   type test6 = Expect<
     Equal<WhenStartsWith<'abc' | 'xbc', 'b', 1>, 'abc' | 'xbc'>
+  >
+  type test7 = Expect<Equal<WhenStartsWith<'ab' | 'xb', 'a', -1 | 2>, 'ab'>>
+  type test8 = Expect<
+    Equal<WhenStartsWith<'abc' | 'xbc' | 'xyz', 'b', 1.5>, 'abc' | 'xbc'>
+  >
+  type test9 = Expect<Equal<WhenStartsWith<'abc' | 'xyz', 'a', -0.5>, 'abc'>>
+  type test10 = Expect<Equal<WhenStartsWith<string, 'a', 0.5>, string>>
+  type test11 = Expect<
+    Equal<WhenStartsWith<Uppercase<string>, 'A', 0.9>, Uppercase<string>>
   >
 }
 
@@ -112,6 +322,77 @@ describe('startsWithGuard', () => {
     })
     test('honors the position argument', () => {
       expect(startsWithGuard(text, 'b', 1)).toBe(true)
+    })
+    test('narrows with a non-integer position', () => {
+      const value = 'abc' as 'abc' | 'xyz'
+      if (startsWithGuard(value, 'b', 1.5)) {
+        type test = Expect<Equal<typeof value, 'abc'>>
+        expect(value).toBe('abc')
+      } else {
+        throw new Error('expected abc to start with b at 1.5')
+      }
+    })
+    test('keeps the members a missing position can match', () => {
+      const value = 'ba' as 'ab' | 'ba'
+      const position = undefined as 1 | undefined
+      if (startsWithGuard(value, 'b', position)) {
+        type test = Expect<Equal<typeof value, 'ab' | 'ba'>>
+        expect(value).toBe('ba')
+      } else {
+        throw new Error('expected ba to start with b at 0')
+      }
+    })
+    test('keeps the members a given position can match', () => {
+      const value = 'abc' as 'abc' | 'bcd'
+      const position = 2 as 2 | undefined
+      if (startsWithGuard(value, 'c', position)) {
+        type test = Expect<Equal<typeof value, 'abc'>>
+        expect(value).toBe('abc')
+      } else {
+        throw new Error('expected abc to start with c at 2')
+      }
+    })
+    test('leaves the members no position can match in the else branch', () => {
+      const value = 'xy' as 'aa' | 'xy'
+      const position = undefined as 1 | undefined
+      if (startsWithGuard(value, 'a', position)) {
+        throw new Error('expected xy not to start with a')
+      } else {
+        type test = Expect<Equal<typeof value, 'xy'>>
+        expect(value).toBe('xy')
+      }
+    })
+    test('accepts two arguments as its parameters', () => {
+      const args: Parameters<typeof startsWithGuard> = ['abc', 'b']
+      const result = startsWithGuard(...args)
+      expect(result).toBe(false)
+      type test = Expect<Equal<typeof result, boolean>>
+    })
+    test('accepts call with two and with three arguments', () => {
+      const two = startsWithGuard.call(undefined, 'abc', 'b')
+      const three = startsWithGuard.call(undefined, 'abc', 'b', 1)
+      expect(two).toBe(false)
+      expect(three).toBe(true)
+      type test = Expect<Equal<typeof two, boolean>>
+      type test2 = Expect<Equal<typeof three, boolean>>
+    })
+    test('accepts a spread position that may be missing', () => {
+      const value = 'abc' as 'abc' | 'xyz'
+      const rest = [1] as [] | [number]
+      const result = startsWithGuard(value, 'b', ...rest)
+      expect(result).toBe(true)
+      type test = Expect<Equal<typeof result, boolean>>
+      type test2 = Expect<Equal<typeof value, 'abc' | 'xyz'>>
+    })
+    test('treats an explicit undefined as 0', () => {
+      const value = 'ba' as 'ab' | 'ba'
+      if (startsWithGuard(value, 'b', undefined)) {
+        type test = Expect<Equal<typeof value, 'ba'>>
+        expect(value).toBe('ba')
+      } else {
+        type test = Expect<Equal<typeof value, 'ab'>>
+        throw new Error('expected ba to start with b')
+      }
     })
   })
 })

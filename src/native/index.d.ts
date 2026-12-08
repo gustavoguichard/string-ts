@@ -99,11 +99,22 @@ declare global {
       delimiter: D
     ): Split<S, D>
 
+    startsWith<const S extends string, const T extends string>(
+      this: S,
+      searchString: T
+    ): StartsWith<S, T>
+
     startsWith<
       const S extends string,
       const T extends string,
-      P extends number = 0,
-    >(this: S, searchString: T, position?: P): StartsWith<S, T, P>
+      P extends number | undefined,
+    >(
+      this: S,
+      searchString: T,
+      position: P
+    ): StartsWith<S, T, P extends number ? P : 0>
+
+    startsWith(searchString: string, position?: number): boolean
 
     toLowerCase<const S extends string>(this: S): Lowercase<S>
     toUpperCase<const S extends string>(this: S): Uppercase<S>

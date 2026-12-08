@@ -248,6 +248,59 @@ describe('String.prototype.startsWith', () => {
     expect(result).toEqual(expected)
     type test = Expect<Equal<typeof result, typeof expected>>
   })
+
+  test('test 5', () => {
+    const result = 'abc'.startsWith('b', 1.5)
+    const expected = true
+    expect(result).toEqual(expected)
+    type test = Expect<Equal<typeof result, typeof expected>>
+  })
+
+  test('test 6', () => {
+    const result = 'ab'.startsWith('a', -1 as -1 | 2)
+    expect(result).toEqual(true)
+    type test = Expect<Equal<typeof result, boolean>>
+  })
+
+  test('test 7', () => {
+    const position = undefined as 1.5 | undefined
+    const result = 'abc'.startsWith('b', position)
+    expect(result).toEqual(false)
+    type test = Expect<Equal<typeof result, boolean>>
+  })
+
+  test('test 8', () => {
+    const position = 2 as 2 | undefined
+    const result = 'abc'.startsWith('c', position)
+    expect(result).toEqual(true)
+    type test = Expect<Equal<typeof result, boolean>>
+  })
+
+  test('test 9', () => {
+    const result = 'abc'.startsWith('a', undefined)
+    const expected = true
+    expect(result).toEqual(expected)
+    type test = Expect<Equal<typeof result, typeof expected>>
+  })
+
+  test('test 10', () => {
+    const result = String.prototype.startsWith.call('abc', 'b')
+    expect(result).toEqual(false)
+    type test = Expect<Equal<typeof result, boolean>>
+  })
+
+  test('test 11', () => {
+    const result = String.prototype.startsWith.call('abc', 'b', 1)
+    expect(result).toEqual(true)
+    type test = Expect<Equal<typeof result, boolean>>
+  })
+
+  test('test 12', () => {
+    const rest = [1] as [] | [number]
+    const result = 'abc'.startsWith('b', ...rest)
+    expect(result).toEqual(true)
+    type test = Expect<Equal<typeof result, boolean>>
+  })
 })
 
 describe('String.prototype.toLowerCase', () => {
