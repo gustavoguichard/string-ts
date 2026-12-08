@@ -677,6 +677,7 @@ const result = truncate(str, 8)
 ### words
 
 This function identifies the words in a string and returns a tuple of words split by separators, differences in casing, numbers, and etc.
+An apostrophe stays inside its word, even next to a digit, a special character or a change of casing: `words("don't 90's O'Reilly")` returns `["don't", "90's", "O'Reilly"]`.
 
 ```ts
 import { words } from 'string-ts'
