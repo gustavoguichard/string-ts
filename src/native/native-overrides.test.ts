@@ -82,6 +82,13 @@ describe('String.prototype.endsWith', () => {
     expect(result).toEqual(expected)
     type test = Expect<Equal<typeof result, typeof expected>>
   })
+
+  test('test 5', () => {
+    const result = 'abc'.endsWith('', -1)
+    const expected = true
+    expect(result).toEqual(expected)
+    type test = Expect<Equal<typeof result, typeof expected>>
+  })
 })
 
 describe('String.prototype.includes', () => {

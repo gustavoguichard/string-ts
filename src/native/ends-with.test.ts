@@ -15,6 +15,13 @@ namespace TypeTests {
   type test8 = Expect<Equal<EndsWith<'abcde', 'e', 6>, true>>
   type test9 = Expect<Equal<EndsWith<'abcde', 'e', -1>, false>>
 
+  type testNegative1 = Expect<Equal<EndsWith<'abc', '', -1>, true>>
+  type testNegative2 = Expect<Equal<EndsWith<'', '', -1>, true>>
+  type testNegative3 = Expect<Equal<EndsWith<'abc', '', -0.5>, true>>
+  type testNegative4 = Expect<Equal<EndsWith<string, '', -1>, true>>
+  type testNegative5 = Expect<Equal<EndsWith<string, 'c', -1>, false>>
+  type testNegative6 = Expect<Equal<EndsWith<'abc', '' | 'c', -1>, boolean>>
+
   // Template strings
   type testTS1 = Expect<Equal<EndsWith<`${string}cba`, 'a'>, true>>
   type testTS2 = Expect<Equal<EndsWith<`${string}abc`, 'a'>, false>>
@@ -26,6 +33,11 @@ namespace TypeTests {
   // Union types
   type testUnion1 = Expect<Equal<EndsWith<'abc' | 'xyz', 'c'>, boolean>>
   type testUnion2 = Expect<Equal<EndsWith<'abc' | 'xyzc', 'c'>, true>>
+  type testUnion3 = Expect<Equal<EndsWith<'' | 'a', 'a', 0>, false>>
+  type testUnion4 = Expect<Equal<EndsWith<'ab' | 'aba', 'a', 3>, boolean>>
+  type testUnion5 = Expect<Equal<EndsWith<'abab' | 'b', 'b', 1>, boolean>>
+  type testUnion6 = Expect<Equal<EndsWith<'ab' | 'abc', 'b', 2>, true>>
+  type testUnion7 = Expect<Equal<EndsWith<'ab' | 'aba', 'a', -1>, false>>
 }
 
 describe('endsWith', () => {
@@ -68,10 +80,34 @@ describe('endsWith', () => {
       expect(result).toEqual(false)
       type test = Expect<Equal<typeof result, false>>
     })
+    test('should return true for an empty search when the offset is negative', () => {
+      const result = endsWith(text, '', -1)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, true>>
+    })
     test('should return true when the end matches and offset is greater than text length', () => {
       const result = endsWith(text, 'c', 10)
       expect(result).toEqual(true)
       type test = Expect<Equal<typeof result, true>>
+    })
+  })
+
+  describe('with a union of texts', () => {
+    test('should check each member against its own length when an offset is given', () => {
+      const short = endsWith('ab' as 'ab' | 'aba', 'a', 3)
+      expect(short).toEqual(false)
+      type test1 = Expect<Equal<typeof short, boolean>>
+      const long = endsWith('aba' as 'ab' | 'aba', 'a', 3)
+      expect(long).toEqual(true)
+      type test2 = Expect<Equal<typeof long, boolean>>
+    })
+    test('should check each member against its own end without an offset', () => {
+      const short = endsWith('ab' as 'ab' | 'abc', 'b')
+      expect(short).toEqual(true)
+      type test1 = Expect<Equal<typeof short, boolean>>
+      const long = endsWith('abc' as 'ab' | 'abc', 'b')
+      expect(long).toEqual(false)
+      type test2 = Expect<Equal<typeof long, boolean>>
     })
   })
 })
@@ -90,6 +126,11 @@ namespace GuardTypeTests {
   // honors the position argument
   type test6 = Expect<
     Equal<WhenEndsWith<'abcde' | 'abxde', 'd', 4>, 'abcde' | 'abxde'>
+  >
+  type test7 = Expect<Equal<WhenEndsWith<'abc' | 'xyz', '', -1>, 'abc' | 'xyz'>>
+  type test8 = Expect<Equal<WhenEndsWith<'abc' | 'xyz', 'c', -1>, never>>
+  type test9 = Expect<
+    Equal<WhenEndsWith<'ab' | 'aba' | 'abab', 'a', 3>, 'aba' | 'abab'>
   >
 }
 
@@ -110,6 +151,20 @@ describe('endsWithGuard', () => {
         type test = Expect<Equal<typeof reportType, 'HouseFirstReading'>>
       }
     })
+    test('keeps every member for an empty search with a negative position', () => {
+      const reportType = 'HouseCalendar' as
+        | 'HouseCalendar'
+        | 'HouseFirstReading'
+
+      if (endsWithGuard(reportType, '', -1)) {
+        type test = Expect<
+          Equal<typeof reportType, 'HouseCalendar' | 'HouseFirstReading'>
+        >
+        expect(reportType.endsWith('', -1)).toBe(true)
+      } else {
+        type test = Expect<Equal<typeof reportType, never>>
+      }
+    })
   })
 
   describe('runtime behavior', () => {
@@ -125,6 +180,9 @@ describe('endsWithGuard', () => {
     })
     test('honors the position argument', () => {
       expect(endsWithGuard(text, 'b', 2)).toBe(true)
+    })
+    test('returns true for an empty search with a negative position', () => {
+      expect(endsWithGuard(text, '', -1)).toBe(true)
     })
   })
 })
