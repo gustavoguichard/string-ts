@@ -1227,7 +1227,7 @@ TypeScript has an internal limit on how deeply it can evaluate recursive types. 
 
 Runtime behaviour is unaffected — only the inferred type changes: it widens, or the call doesn't compile.
 
-`endsWith` with a position and `slice` with an end index get slower to check as the literal grows when that position or index is close to the end of the string: a call on a literal close to the limit can take a long time to type-check.
+`endsWith` with a position and `slice` with an end index take longer to check the further into the literal that position or index reaches: on a 999-character literal, about 1 s at 500 and 6 to 8 s at 998.
 
 ### Positions and indices
 
@@ -1241,7 +1241,7 @@ The `position` of `includes`, `startsWith` and `endsWith` (and of their type gua
 | A whole-number literal below -999 | Exact (counts as 0) | `string` |
 | A whole-number literal of 1000 or more | `boolean` | `string` |
 | `number`, a fraction such as `1.5`, a number like `1e21`, an enum member with a fractional value, or a branded number such as `number & { __brand: 'id' }` | `boolean` | `string` |
-| A position that may be `undefined`, such as `2 \| undefined` | The union of both results | `Slice` gives the union of both results for the end index; for the function, see [Other rare inputs](#other-rare-inputs) |
+| A position that may be `undefined`, such as `2 \| undefined` | `Includes`, `StartsWith` and `EndsWith` give the union of both results; the functions, their type guards and their native overrides drop `undefined` from a literal position, see [Other rare inputs](#other-rare-inputs); `number \| undefined` gives `boolean` | `Slice` gives the union of both results for the end index; for the function, see [Other rare inputs](#other-rare-inputs) |
 
 ```ts
 const negative = includes('abcde', 'a', -5000)
@@ -1277,6 +1277,7 @@ These inputs give a type that doesn't match the runtime result:
 - A template literal type with an `any` hole, such as `` `a${any}` ``, is taken for a string literal, and on TypeScript 5.0 so is a branded string such as `string & { __brand: 'id' }`. Functions that give a wide type for a non-literal string can then give one that is too narrow. With `id` typed `` `a${any}` ``, `kebabCase(id)` is `` `a-${Lowercase<any>}` `` and `length(id)` is `2`, though `kebabCase('abc')` is `'abc'` and `length('abc')` is `3`. On TypeScript 5.0, `length(token)` with `token` typed `string & { __brand: 'id' }` is `1`.
 - `Repeat<'abc', -0.5>` and `repeat('abc', -0.5)` are `never`, while the runtime returns `''`.
 - The `slice` function and the native `slice` override drop `undefined` from an index typed `2 | undefined`: with `end` typed `2 | undefined`, `slice('abc', 1, end)` is typed `'b'` but returns `'bc'` when `end` is `undefined`.
+- `includes`, `startsWith` and `endsWith`, their type guards and their native overrides drop `undefined` from a position typed `2 | undefined` in the same way: with `position` typed `2 | undefined`, `startsWith('abc', 'c', position)` is typed `true` but returns `false` when `position` is `undefined`, and `startsWithGuard` narrows as if the position were `2`. A position typed `number | undefined` gives `boolean`, and the guards don't narrow.
 
 ## 🎙️ Interview
 

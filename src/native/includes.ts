@@ -43,7 +43,8 @@ type _Includes<T extends string, S extends string> = S extends unknown
  * @param text the string to search
  * @param search the string to search with
  * @param position the index to start search at. The result is exact for a
- * whole-number literal under 1000 and `boolean` for any other position.
+ * whole-number literal under 1000 and `boolean` for any other position. A
+ * position typed `2 | undefined` is read as `2`.
  * @returns boolean, whether or not the text contains the search string.
  * @example includes('abcde', 'bcd') // true
  * @example includes('abcde', 'bcd', 2) // false
@@ -95,7 +96,8 @@ type _UndecidedIncludes<
  * literal `true`/`false`.
  * @param text the string to search
  * @param search the string to search with
- * @param position the index to start search at
+ * @param position the index to start search at. A position typed
+ * `2 | undefined` is read as `2`.
  * @returns whether the text contains the search string, narrowing `text`.
  * @example
  * declare const x: 'HouseCalendar' | 'SenateCalendar' | 'HouseFirstReading'

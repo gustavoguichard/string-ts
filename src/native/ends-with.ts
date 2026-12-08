@@ -38,6 +38,7 @@ export type EndsWith<
  * @param position the index the search should end at. A negative position is
  * clamped to 0, so only an empty search string matches. The result is exact
  * for a whole-number literal under 1000 and `boolean` for any other position.
+ * A position typed `2 | undefined` is read as `2`.
  * @returns boolean, whether or not the text string ends with the search string.
  * @example endsWith('abc', 'c') // true
  * @example endsWith('abc', '', -1) // true
@@ -96,7 +97,8 @@ type _UndecidedEndsWith<
  * @param text the string to search.
  * @param search the string to search with.
  * @param position the index the search should end at. A negative position is
- * clamped to 0, so only an empty search string matches.
+ * clamped to 0, so only an empty search string matches. A position typed
+ * `2 | undefined` is read as `2`.
  * @returns whether the text ends with the search string, narrowing `text`.
  * @example
  * declare const x: 'HouseCalendar' | 'HouseFirstReading'
