@@ -2,6 +2,7 @@ import {
   SEPARATORS_TEXT,
   WEIRD_TEXT,
   type WeirdTextUnion,
+  WHITESPACE_TEXT,
 } from '../../internal/fixtures.js'
 import { type KebabCase, kebabCase } from './kebab-case.js'
 
@@ -41,5 +42,15 @@ describe('kebabCase', () => {
     const expected = 'one-two-three-four-five-six-seven-eight-nine-ten'
     expect(result).toEqual(expected)
     type test = Expect<Equal<typeof result, typeof expected>>
+  })
+  test('with whitespace separators', () => {
+    const result = kebabCase(WHITESPACE_TEXT)
+    const expected = 'hello-world-foo-bar'
+    expect(result).toEqual(expected)
+    type test = Expect<Equal<typeof result, typeof expected>>
+
+    const newline = kebabCase('foo\nbar')
+    expect(newline).toEqual('foo-bar')
+    type test2 = Expect<Equal<typeof newline, 'foo-bar'>>
   })
 })

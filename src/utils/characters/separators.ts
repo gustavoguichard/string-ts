@@ -1,4 +1,5 @@
 import type { IsStringLiteral } from '../../internal/literals.js'
+import { WHITESPACES } from './whitespace.js'
 
 const UNESCAPED_SEPARATORS = [
   '[',
@@ -12,7 +13,7 @@ const UNESCAPED_SEPARATORS = [
   '-',
   '\\',
 ] as const
-const SEPARATORS = [...UNESCAPED_SEPARATORS, ' ', '_', '.'] as const
+const SEPARATORS = [...UNESCAPED_SEPARATORS, ...WHITESPACES, '_', '.'] as const
 
 /** Escape characters with special significance in regular expressions */
 function escapeChar(char: string): string {

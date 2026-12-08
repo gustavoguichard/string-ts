@@ -1,6 +1,7 @@
 import {
   SEPARATORS_TEXT,
   type WeirdTextUnion,
+  WHITESPACE_TEXT,
 } from '../../internal/fixtures.js'
 import { type ConstantCase, constantCase } from './constant-case.js'
 
@@ -41,6 +42,13 @@ describe('constantCase', () => {
   test('with various separators', () => {
     const result = constantCase(SEPARATORS_TEXT)
     const expected = 'ONE_TWO_THREE_FOUR_FIVE_SIX_SEVEN_EIGHT_NINE_TEN'
+    expect(result).toEqual(expected)
+    type test = Expect<Equal<typeof result, typeof expected>>
+  })
+
+  test('with whitespace separators', () => {
+    const result = constantCase(WHITESPACE_TEXT)
+    const expected = 'HELLO_WORLD_FOO_BAR'
     expect(result).toEqual(expected)
     type test = Expect<Equal<typeof result, typeof expected>>
   })

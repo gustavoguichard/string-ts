@@ -1056,6 +1056,10 @@ const result = deepTransformKeys(data, toUpperCase) as MyType<typeof data>
 
 `string-ts` only works with common ASCII characters. We don't plan to support international characters or emojis.
 
+### ASCII whitespace only
+
+At the type level, `trim`, `trimStart`, `trimEnd`, `words` and the casing functions treat only the ASCII whitespace characters (`' '`, `'\t'`, `'\n'`, `'\r'`, `'\v'`, `'\f'`) as whitespace. Non-ASCII whitespace such as a non-breaking space (`'\u00A0'`) is stripped or split on at runtime but kept in the type.
+
 ### Type-level recursion depth
 
 TypeScript has an internal limit on how deeply it can evaluate recursive types. Some `string-ts` types rely on recursion, so very large inputs will cause the type to fall back to `string` (or a template literal like `` `${string}hello` ``) instead of computing the exact literal.
