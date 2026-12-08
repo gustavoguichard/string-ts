@@ -157,9 +157,7 @@ namespace GuardTypeTests {
   // a single non-matching member narrows to `never`
   type test3 = Expect<Equal<WhenIncludes<'xyz', 'bcd'>, never>>
   // non-literal members can't be ruled out, so they're kept
-  type test4 = Expect<
-    Equal<WhenIncludes<string, 'bcd'>, `${string}bcd${string}`>
-  >
+  type test4 = Expect<Equal<WhenIncludes<string, 'bcd'>, string>>
   type test5 = Expect<Equal<WhenIncludes<'abcde', string>, 'abcde'>>
   // honors the position argument
   type test6 = Expect<Equal<WhenIncludes<'abcde', 'a', 1>, never>>
@@ -194,27 +192,57 @@ describe('includesGuard', () => {
         type test = Expect<Equal<typeof text, 'xyz'>>
       }
     })
-    test('keeps a non-literal text in the else branch', () => {
+    test('narrows a template text when the result is known', () => {
+      const text = 'id-1' as `id-${string}`
+      if (includesGuard(text, 'id-')) {
+        type test = Expect<Equal<typeof text, `id-${string}`>>
+        expect(text).toBe('id-1')
+      } else {
+        type test = Expect<Equal<typeof text, never>>
+      }
+    })
+    test('narrows a union of a literal and a template text', () => {
+      const path = 'about' as 'about' | `/users/${string}`
+      if (includesGuard(path, '/users')) {
+        type test = Expect<Equal<typeof path, `/users/${string}`>>
+      } else {
+        type test = Expect<Equal<typeof path, 'about'>>
+        expect(path).toBe('about')
+      }
+    })
+    test('narrows a string text for an empty search', () => {
+      const text = 'abc' as string
+      if (includesGuard(text, '')) {
+        type test = Expect<Equal<typeof text, string>>
+        expect(text).toBe('abc')
+      } else {
+        type test = Expect<Equal<typeof text, never>>
+      }
+    })
+  })
+
+  describe('when the result is not known for a member', () => {
+    test('does not narrow a string text', () => {
       const text = 'a/b' as string
       if (includesGuard(text, '/')) {
-        type test = Expect<Equal<typeof text, `${string}/${string}`>>
+        type test = Expect<Equal<typeof text, string>>
+        expect(text).toBe('a/b')
       } else {
         type test = Expect<Equal<typeof text, string>>
       }
     })
-    test('keeps a template text in the else branch', () => {
+    test('does not narrow a template text that may or may not include the search', () => {
       const text = 'id-1' as `id-${string}`
       if (includesGuard(text, '1')) {
-        type test = Expect<
-          Equal<typeof text, `id-${string}` & `${string}1${string}`>
-        >
+        type test = Expect<Equal<typeof text, `id-${string}`>>
+        expect(text).toBe('id-1')
       } else {
         type test = Expect<Equal<typeof text, `id-${string}`>>
       }
     })
   })
 
-  describe('when the result is not known for a member', () => {
+  describe('when the result is not known for a member of a union', () => {
     const text = 'abc' as 'abc' | 'xyz'
     test('does not narrow for a non-literal search', () => {
       const search = 'a' as string
@@ -253,6 +281,129 @@ describe('includesGuard', () => {
         type test = Expect<Equal<typeof str, string>>
       } else {
         type test = Expect<Equal<typeof str, string>>
+      }
+    })
+    test('does not narrow for a fractional or large position', () => {
+      if (includesGuard(text, 'b', 1.5)) {
+        type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
+        expect(text).toBe('abc')
+      } else {
+        type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
+      }
+      if (includesGuard(text, 'b', 1000)) {
+        type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
+      } else {
+        type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
+        expect(text).toBe('abc')
+      }
+    })
+    test('does not narrow for a position typed any', () => {
+      const position: any = 1
+      const str = 'abc' as string
+      if (includesGuard(text, 'a', position)) {
+        type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
+      } else {
+        type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
+        expect(text).toBe('abc')
+      }
+      if (includesGuard(str, 'a', position)) {
+        type test = Expect<Equal<typeof str, string>>
+      } else {
+        type test = Expect<Equal<typeof str, string>>
+        expect(str).toBe('abc')
+      }
+    })
+  })
+
+  describe('with explicit type arguments', () => {
+    const text = 'abc' as 'abc' | 'xyz'
+    test('narrows when the result is known for every member', () => {
+      if (includesGuard<'abc' | 'xyz', 'a'>(text, 'a')) {
+        type test = Expect<Equal<typeof text, 'abc'>>
+        expect(text).toBe('abc')
+      } else {
+        type test = Expect<Equal<typeof text, 'xyz'>>
+      }
+    })
+    test('returns a plain boolean when the result is not known', () => {
+      const str = 'abc' as string
+      const search = 'b' as string
+      const result1 = includesGuard<string, string>(str, search)
+      const result2 = includesGuard<'abc' | 'xyz', 'a' | 'x'>(text, 'a')
+      type test1 = Expect<Equal<typeof result1, boolean>>
+      type test2 = Expect<Equal<typeof result2, boolean>>
+      expect(result1).toBe(true)
+      expect(result2).toBe(true)
+    })
+  })
+
+  describe('in a generic function', () => {
+    type Fruit = 'apple' | 'avocado' | 'banana'
+    test('narrows a type parameter', () => {
+      function pick<F extends Fruit>(fruit: F) {
+        if (includesGuard(fruit, 'v')) {
+          const avocado: 'avocado' = fruit
+          return avocado
+        }
+        return null
+      }
+      expect(pick('avocado')).toBe('avocado')
+      expect(pick('apple')).toBe(null)
+    })
+    test('narrows to the members of the type argument', () => {
+      function keep<T extends string>(text: T) {
+        if (includesGuard(text, 'b')) return text
+        return null
+      }
+      const result = keep('abc' as 'abc' | 'xyz')
+      type test = Expect<Equal<typeof result, 'abc' | null>>
+      expect(result).toBe('abc')
+    })
+  })
+
+  describe('as a callback', () => {
+    type Fruit = 'apple' | 'avocado' | 'banana'
+    const fruits: Fruit[] = ['apple', 'avocado', 'banana']
+    test('filters a union of literals', () => {
+      const picked: Fruit[] = fruits.filter((fruit) =>
+        includesGuard(fruit, 'p')
+      )
+      expect(picked).toEqual(['apple'])
+    })
+    test('filters a string array and keeps its element type', () => {
+      const names: string[] = ['ann@x', 'bob']
+      const picked = names.filter((name) => includesGuard(name, '@'))
+      picked.push('bob')
+      type test = Expect<Equal<typeof picked, string[]>>
+      expect(picked).toEqual(['ann@x', 'bob'])
+    })
+    test('works with some and find', () => {
+      expect(fruits.some((fruit) => includesGuard(fruit, 'v'))).toBe(true)
+      const found: Fruit | undefined = fruits.find((fruit) =>
+        includesGuard(fruit, 'v')
+      )
+      expect(found).toBe('avocado')
+    })
+    test('is assignable to a function type with an optional position', () => {
+      type Check = (text: string, search: string, position?: number) => boolean
+      const check: Check = includesGuard
+      const run = (fn: Check) => fn('abc', 'a', 1)
+      expect(check('abc', 'b', 1)).toBe(true)
+      expect(run(includesGuard)).toBe(false)
+    })
+  })
+
+  describe('with a string text', () => {
+    test('keeps the text assignable to any string', () => {
+      const input = 'a@b' as string
+      if (includesGuard(input, '@')) {
+        let copy = input
+        copy = 'b'
+        const list = [input]
+        list.push('b')
+        const box = { value: input }
+        box.value = 'b'
+        expect([copy, list, box]).toEqual(['b', ['a@b', 'b'], { value: 'b' }])
       }
     })
   })

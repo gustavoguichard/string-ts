@@ -185,7 +185,7 @@ namespace GuardTypeTests {
   // a single non-matching member narrows to `never`
   type test3 = Expect<Equal<WhenEndsWith<'xyz', 'c'>, never>>
   // non-literal members can't be ruled out, so they're kept
-  type test4 = Expect<Equal<WhenEndsWith<string, 'c'>, `${string}c`>>
+  type test4 = Expect<Equal<WhenEndsWith<string, 'c'>, string>>
   type test5 = Expect<Equal<WhenEndsWith<'abc', string>, 'abc'>>
   // honors the position argument
   type test6 = Expect<
@@ -229,27 +229,57 @@ describe('endsWithGuard', () => {
         type test = Expect<Equal<typeof reportType, never>>
       }
     })
-    test('keeps a non-literal text in the else branch', () => {
-      const file = 'a.json' as string
+    test('narrows a template text when the result is known', () => {
+      const file = 'a.json' as `${string}.json`
       if (endsWithGuard(file, '.json')) {
         type test = Expect<Equal<typeof file, `${string}.json`>>
+        expect(file).toBe('a.json')
+      } else {
+        type test = Expect<Equal<typeof file, never>>
+      }
+    })
+    test('narrows a union of a literal and a template text', () => {
+      const file = 'README' as 'README' | `${string}.json`
+      if (endsWithGuard(file, '.json')) {
+        type test = Expect<Equal<typeof file, `${string}.json`>>
+      } else {
+        type test = Expect<Equal<typeof file, 'README'>>
+        expect(file).toBe('README')
+      }
+    })
+    test('narrows a string text for an empty search', () => {
+      const file = 'a.json' as string
+      if (endsWithGuard(file, '')) {
+        type test = Expect<Equal<typeof file, string>>
+        expect(file).toBe('a.json')
+      } else {
+        type test = Expect<Equal<typeof file, never>>
+      }
+    })
+  })
+
+  describe('when the result is not known for a member', () => {
+    test('does not narrow a string text', () => {
+      const file = 'a.json' as string
+      if (endsWithGuard(file, '.json')) {
+        type test = Expect<Equal<typeof file, string>>
+        expect(file).toBe('a.json')
       } else {
         type test = Expect<Equal<typeof file, string>>
       }
     })
-    test('keeps a template text in the else branch', () => {
+    test('does not narrow a template text that may or may not end with the search', () => {
       const path = '/api/a.json' as `/api${string}`
       if (endsWithGuard(path, '.json')) {
-        type test = Expect<
-          Equal<typeof path, `/api${string}` & `${string}.json`>
-        >
+        type test = Expect<Equal<typeof path, `/api${string}`>>
+        expect(path).toBe('/api/a.json')
       } else {
         type test = Expect<Equal<typeof path, `/api${string}`>>
       }
     })
   })
 
-  describe('when the result is not known for a member', () => {
+  describe('when the result is not known for a member of a union', () => {
     const text = 'abc' as 'abc' | 'xyz'
     test('does not narrow for a non-literal search', () => {
       const search = 'c' as string
@@ -280,6 +310,133 @@ describe('endsWithGuard', () => {
         expect(text).toBe('abc')
       } else {
         type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
+      }
+    })
+    test('does not narrow for a fractional or large position', () => {
+      if (endsWithGuard(text, 'b', 2.5)) {
+        type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
+        expect(text).toBe('abc')
+      } else {
+        type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
+      }
+      if (endsWithGuard(text, 'c', 1000)) {
+        type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
+        expect(text).toBe('abc')
+      } else {
+        type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
+      }
+    })
+    test('does not narrow for a position typed any', () => {
+      const position: any = 2
+      const file = 'a.json' as string
+      if (endsWithGuard(text, 'b', position)) {
+        type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
+        expect(text).toBe('abc')
+      } else {
+        type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
+      }
+      if (endsWithGuard(file, '.json', position)) {
+        type test = Expect<Equal<typeof file, string>>
+      } else {
+        type test = Expect<Equal<typeof file, string>>
+        expect(file).toBe('a.json')
+      }
+    })
+  })
+
+  describe('with explicit type arguments', () => {
+    const text = 'abc' as 'abc' | 'xyz'
+    test('narrows when the result is known for every member', () => {
+      if (endsWithGuard<'abc' | 'xyz', 'c'>(text, 'c')) {
+        type test = Expect<Equal<typeof text, 'abc'>>
+        expect(text).toBe('abc')
+      } else {
+        type test = Expect<Equal<typeof text, 'xyz'>>
+      }
+    })
+    test('returns a plain boolean when the result is not known', () => {
+      const position: number = 3
+      const result = endsWithGuard<'abc' | 'xyz', 'c', number>(
+        text,
+        'c',
+        position
+      )
+      type test = Expect<Equal<typeof result, boolean>>
+      expect(result).toBe(true)
+    })
+  })
+
+  describe('in a generic function', () => {
+    type Fruit = 'apple' | 'avocado' | 'banana'
+    test('narrows a type parameter', () => {
+      function pick<F extends Fruit>(fruit: F) {
+        if (endsWithGuard(fruit, 'e')) {
+          const apple: 'apple' = fruit
+          return apple
+        }
+        return null
+      }
+      expect(pick('apple')).toBe('apple')
+      expect(pick('banana')).toBe(null)
+    })
+    test('narrows to the members of the type argument', () => {
+      function keep<T extends string>(text: T) {
+        if (endsWithGuard(text, 'c')) return text
+        return null
+      }
+      const result = keep('abc' as 'abc' | 'xyz')
+      type test = Expect<Equal<typeof result, 'abc' | null>>
+      expect(result).toBe('abc')
+    })
+  })
+
+  describe('as a callback', () => {
+    type Fruit = 'apple' | 'avocado' | 'banana'
+    const fruits: Fruit[] = ['apple', 'avocado', 'banana']
+    test('filters a union of literals', () => {
+      const picked: Fruit[] = fruits.filter((fruit) =>
+        endsWithGuard(fruit, 'o')
+      )
+      expect(picked).toEqual(['avocado'])
+    })
+    test('filters a string array and keeps its element type', () => {
+      const files: string[] = ['a.json', 'b.ts']
+      const picked = files.filter((file) => endsWithGuard(file, '.json'))
+      picked.push('c.ts')
+      type test = Expect<Equal<typeof picked, string[]>>
+      expect(picked).toEqual(['a.json', 'c.ts'])
+    })
+    test('works with some and find', () => {
+      expect(fruits.some((fruit) => endsWithGuard(fruit, 'a'))).toBe(true)
+      const found: Fruit | undefined = fruits.find((fruit) =>
+        endsWithGuard(fruit, 'a')
+      )
+      expect(found).toBe('banana')
+    })
+    test('is assignable to a function type with an optional position', () => {
+      type Check = (text: string, search: string, position?: number) => boolean
+      const check: Check = endsWithGuard
+      const run = (fn: Check) => fn('abc', 'b', 2)
+      expect(check('abc', 'c')).toBe(true)
+      expect(run(endsWithGuard)).toBe(true)
+    })
+  })
+
+  describe('with a string text', () => {
+    test('keeps the text assignable to any string', () => {
+      const input = 'a.json' as string
+      if (endsWithGuard(input, '.json')) {
+        let copy = input
+        copy = 'b'
+        const list = [input]
+        list.push('b')
+        const box = { value: input }
+        box.value = 'b'
+        expect([copy, list, box]).toEqual([
+          'b',
+          ['a.json', 'b'],
+          { value: 'b' },
+        ])
       }
     })
   })

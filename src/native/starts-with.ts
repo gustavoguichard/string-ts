@@ -1,4 +1,3 @@
-import type { Guard } from '../internal/guards.js'
 import type { IsStringLiteral } from '../internal/literals.js'
 import type { Math } from '../internal/math.js'
 import type { Slice } from './slice.js'
@@ -80,17 +79,17 @@ export type WhenStartsWith<
   T extends string,
   S extends string,
   P extends number | undefined = 0,
-> = T extends unknown
-  ? Guard.Narrow<T, StartsWith<T, S, P>, _StartsWithPattern<S, P>>
-  : never
+> = T extends unknown ? (StartsWith<T, S, P> extends false ? never : T) : never
 
-type _StartsWithPattern<
+type _UndecidedStartsWith<
+  T extends string,
   S extends string,
   P extends number | undefined,
-> = Guard.Pattern<
-  S,
-  Math.Position<P extends number ? P : 0> extends 0 ? 'start' : 'any'
->
+> = T extends unknown
+  ? boolean extends StartsWith<T, S, P>
+    ? unknown
+    : never
+  : never
 
 /**
  * A type-guard version of `startsWith`. It narrows the text in both branches,
@@ -115,20 +114,18 @@ export function startsWithGuard<
   P extends number | undefined = 0,
 >(
   text: T,
-  search: S &
-    Guard.Decided<
-      T extends unknown
-        ? Guard.Undecided<T, StartsWith<T, S, P>, _StartsWithPattern<S, P>>
-        : never
-    >,
-  ...position: [] | [position: P]
-): text is WhenStartsWith<T, S, P>
-/** The form of `startsWithGuard` that doesn't narrow. */
-export function startsWithGuard(
-  text: string,
-  search: string,
-  position?: number
+  search: S & _UndecidedStartsWith<T, S, P>,
+  ...position: [] | [position: P] | [position?: P]
 ): boolean
+export function startsWithGuard<
+  T extends string,
+  S extends string,
+  P extends number | undefined = 0,
+>(
+  text: T,
+  search: S,
+  ...position: [] | [position: P] | [position?: P]
+): text is WhenStartsWith<T, S, P>
 export function startsWithGuard(
   text: string,
   search: string,

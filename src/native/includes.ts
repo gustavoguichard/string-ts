@@ -1,4 +1,3 @@
-import type { Guard } from '../internal/guards.js'
 import type { IsStringLiteral } from '../internal/literals.js'
 import type { Math } from '../internal/math.js'
 import type { Slice } from './slice.js'
@@ -72,8 +71,16 @@ export type WhenIncludes<
   T extends string,
   S extends string,
   P extends number | undefined = 0,
+> = T extends unknown ? (Includes<T, S, P> extends false ? never : T) : never
+
+type _UndecidedIncludes<
+  T extends string,
+  S extends string,
+  P extends number | undefined,
 > = T extends unknown
-  ? Guard.Narrow<T, Includes<T, S, P>, Guard.Pattern<S, 'any'>>
+  ? boolean extends Includes<T, S, P>
+    ? unknown
+    : never
   : never
 
 /**
@@ -99,20 +106,18 @@ export function includesGuard<
   P extends number | undefined = 0,
 >(
   text: T,
-  search: S &
-    Guard.Decided<
-      T extends unknown
-        ? Guard.Undecided<T, Includes<T, S, P>, Guard.Pattern<S, 'any'>>
-        : never
-    >,
-  ...position: [] | [position: P]
-): text is WhenIncludes<T, S, P>
-/** The form of `includesGuard` that doesn't narrow. */
-export function includesGuard(
-  text: string,
-  search: string,
-  position?: number
+  search: S & _UndecidedIncludes<T, S, P>,
+  ...position: [] | [position: P] | [position?: P]
 ): boolean
+export function includesGuard<
+  T extends string,
+  S extends string,
+  P extends number | undefined = 0,
+>(
+  text: T,
+  search: S,
+  ...position: [] | [position: P] | [position?: P]
+): text is WhenIncludes<T, S, P>
 export function includesGuard(text: string, search: string, position?: number) {
   return text.includes(search, position)
 }

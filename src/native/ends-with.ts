@@ -1,4 +1,3 @@
-import type { Guard } from '../internal/guards.js'
 import type { Math } from '../internal/math.js'
 import type { Reverse } from '../utils/reverse.js'
 import type { Slice } from './slice.js'
@@ -66,14 +65,17 @@ export type WhenEndsWith<
   T extends string,
   S extends string,
   P extends number | undefined = undefined,
-> = T extends unknown
-  ? Guard.Narrow<T, EndsWith<T, S, P>, _EndsWithPattern<S, P>>
-  : never
+> = T extends unknown ? (EndsWith<T, S, P> extends false ? never : T) : never
 
-type _EndsWithPattern<
+type _UndecidedEndsWith<
+  T extends string,
   S extends string,
   P extends number | undefined,
-> = Guard.Pattern<S, [P] extends [undefined] ? 'end' : 'any'>
+> = T extends unknown
+  ? boolean extends EndsWith<T, S, P>
+    ? unknown
+    : never
+  : never
 
 /**
  * A type-guard version of `endsWith`. It narrows the text in both branches,
@@ -99,20 +101,18 @@ export function endsWithGuard<
   P extends number | undefined = undefined,
 >(
   text: T,
-  search: S &
-    Guard.Decided<
-      T extends unknown
-        ? Guard.Undecided<T, EndsWith<T, S, P>, _EndsWithPattern<S, P>>
-        : never
-    >,
-  ...position: [] | [position: P]
-): text is WhenEndsWith<T, S, P>
-/** The form of `endsWithGuard` that doesn't narrow. */
-export function endsWithGuard(
-  text: string,
-  search: string,
-  position?: number
+  search: S & _UndecidedEndsWith<T, S, P>,
+  ...position: [] | [position: P] | [position?: P]
 ): boolean
+export function endsWithGuard<
+  T extends string,
+  S extends string,
+  P extends number | undefined = undefined,
+>(
+  text: T,
+  search: S,
+  ...position: [] | [position: P] | [position?: P]
+): text is WhenEndsWith<T, S, P>
 export function endsWithGuard(text: string, search: string, position?: number) {
   return text.endsWith(search, position)
 }
