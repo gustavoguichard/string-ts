@@ -104,9 +104,9 @@ export function startsWith(text: string, search: string, position = 0) {
  * string: the type `startsWithGuard` narrows its text to in the true branch.
  * A member for which `StartsWith` is `false` is dropped. A literal member is
  * kept whole otherwise. A non-literal member that may or may not start with
- * it is narrowed to the strings of it that can, such as `` `a${string}` ``
- * for `string` and `'a'`, when that is a narrower type, so it also stays
- * whole in the else branch.
+ * it is narrowed to a type that holds every string of it that can, such as
+ * `` `a${string}` `` for `string` and `'a'`, when there is a narrower one, so
+ * it also stays in the else branch.
  * T: The union to filter.
  * S: The string to search for.
  * P: The position to start the search.
@@ -156,7 +156,8 @@ type _StartsWithResidue<
 
 /**
  * A type-guard version of `startsWith` in the form that returns a plain
- * `boolean`, picked when narrowing `text` would be wrong in a branch.
+ * `boolean`, picked when TypeScript can tell that narrowing `text` would be
+ * wrong in a branch.
  * @param text the string to search.
  * @param search the string to search with.
  */
@@ -166,7 +167,8 @@ export function startsWithGuard<T extends string, S extends string>(
 ): boolean
 /**
  * A type-guard version of `startsWith` in the form that returns a plain
- * `boolean`, picked when narrowing `text` would be wrong in a branch.
+ * `boolean`, picked when TypeScript can tell that narrowing `text` would be
+ * wrong in a branch.
  * @param text the string to search.
  * @param search the string to search with.
  * @param position the index to start search at.
@@ -183,8 +185,9 @@ export function startsWithGuard<
 /**
  * A type-guard version of `startsWith`. It narrows the input string to the
  * members of a string-literal union that start with the search string, and a
- * non-literal string such as `string` to the strings that do, such as
- * `` `a${string}` ``, keeping it whole in the else branch.
+ * non-literal string such as `string` that may or may not pass to a type
+ * that holds every string that does, such as `` `a${string}` ``, keeping it
+ * in the else branch.
  * Unlike `startsWith`, it returns a plain `boolean` (a type predicate can't also
  * surface the literal `true`/`false`), trading that literal for narrowing.
  * @param text the string to search.
@@ -212,8 +215,9 @@ export function startsWithGuard<T extends string, S extends string>(
 /**
  * A type-guard version of `startsWith`. It narrows the input string to the
  * members of a string-literal union that start with the search string, and a
- * non-literal string such as `string` to the strings that contain it, such as
- * `` `${string}a${string}` ``, keeping it whole in the else branch.
+ * non-literal string such as `string` that may or may not pass to a type
+ * that holds every string that does, such as
+ * `` `${string}a${string}` ``, keeping it in the else branch.
  * Unlike `startsWith`, it returns a plain `boolean` (a type predicate can't also
  * surface the literal `true`/`false`), trading that literal for narrowing.
  * @param text the string to search.

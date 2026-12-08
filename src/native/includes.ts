@@ -141,9 +141,9 @@ export function includes(text: string, search: string, position = 0) {
  * the type `includesGuard` narrows its text to in the true branch. A member
  * for which `Includes` is `false` is dropped. A literal member is kept whole
  * otherwise. A non-literal member that may or may not include it is narrowed
- * to the strings of it that can, such as `` `${string}a${string}` `` for
- * `string` and `'a'`, when that is a narrower type, so it also stays whole in
- * the else branch.
+ * to a type that holds every string of it that can, such as
+ * `` `${string}a${string}` `` for `string` and `'a'`, when there is a
+ * narrower one, so it also stays in the else branch.
  * T: The union to filter.
  * S: The string to search for.
  * P: The position to start the search.
@@ -187,7 +187,8 @@ type _IncludesResidue<
 
 /**
  * A type-guard version of `includes` in the form that returns a plain
- * `boolean`, picked when narrowing `text` would be wrong in a branch.
+ * `boolean`, picked when TypeScript can tell that narrowing `text` would be
+ * wrong in a branch.
  * @param text the string to search
  * @param search the string to search with
  */
@@ -197,7 +198,8 @@ export function includesGuard<T extends string, S extends string>(
 ): boolean
 /**
  * A type-guard version of `includes` in the form that returns a plain
- * `boolean`, picked when narrowing `text` would be wrong in a branch.
+ * `boolean`, picked when TypeScript can tell that narrowing `text` would be
+ * wrong in a branch.
  * @param text the string to search
  * @param search the string to search with
  * @param position the index to start search at
@@ -214,8 +216,9 @@ export function includesGuard<
 /**
  * A type-guard version of `includes`. It narrows the input string to the
  * members of a string-literal union that include the search string, and a
- * non-literal string such as `string` to the strings that do, such as
- * `` `${string}a${string}` ``, keeping it whole in the else branch.
+ * non-literal string such as `string` that may or may not pass to a type
+ * that holds every string that does, such as
+ * `` `${string}a${string}` ``, keeping it in the else branch.
  * Unlike `includes`, it returns a plain `boolean` (a type predicate can't also
  * surface the literal `true`/`false`), trading that literal for narrowing.
  * @param text the string to search
@@ -243,8 +246,9 @@ export function includesGuard<T extends string, S extends string>(
 /**
  * A type-guard version of `includes`. It narrows the input string to the
  * members of a string-literal union that include the search string, and a
- * non-literal string such as `string` to the strings that do, such as
- * `` `${string}a${string}` ``, keeping it whole in the else branch.
+ * non-literal string such as `string` that may or may not pass to a type
+ * that holds every string that does, such as
+ * `` `${string}a${string}` ``, keeping it in the else branch.
  * Unlike `includes`, it returns a plain `boolean` (a type predicate can't also
  * surface the literal `true`/`false`), trading that literal for narrowing.
  * @param text the string to search

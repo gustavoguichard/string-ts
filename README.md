@@ -512,7 +512,7 @@ const result = trimStart(str)
 These are [type-guard](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#using-type-predicates) versions of [`includes`](#includes), [`startsWith`](#startswith), and [`endsWith`](#endswith). Instead of returning a strongly-typed boolean, they **narrow** the input string:
 
 - A member of a string-literal union that always satisfies the check is removed from the else branch, and one that never does is removed from the true branch.
-- A non-literal string, such as `string` or `` `id-${string}` ``, is narrowed in the true branch to the strings that can satisfy the check, and stays whole in the else branch:
+- A non-literal string, such as `string` or `` `id-${string}` ``, that may or may not satisfy the check stays in the else branch, and is narrowed in the true branch to a type that holds every string of it that can, such as `` `/${string}` `` for `string` and `'/'`:
 
 ```ts
 import { startsWithGuard } from 'string-ts'
@@ -528,7 +528,7 @@ if (startsWithGuard(path, '/')) {
 }
 ```
 
-- When narrowing would leave out a string that can reach one of the branches, the call returns a plain `boolean` and doesn't narrow at all. That is the case when a member may or may not satisfy the check and no narrower type holds the strings of it that can: a `string` search, a literal text with a `number` position, a literal member that satisfies the check for some members of a union of searches or positions and not for others, or a text such as `` `${string}a${string}` `` searched for `'a'` from position `1`:
+- When narrowing would leave out a string that can reach one of the branches, the call returns a plain `boolean` and doesn't narrow at all. That is the case when a member may or may not satisfy the check and no narrower type holds every string of it that can: a `string` search, a literal text with a `number` position, a literal member that satisfies the check for some members of a union of searches or positions and not for others, or a text such as `` `${string}a${string}` `` searched for `'a'` from position `1`:
 
 ```ts
 declare const id: 'abc' | 'bcd' | 'xyz'
@@ -544,6 +544,8 @@ if (startsWithGuard(id, prefix)) {
 ```
 
 Here `'abc'` and `'xyz'` each start with one prefix and not the other, so the call doesn't narrow, and `'bcd'` stays in the true branch too.
+
+Inside a generic function, where the search or the position is a type parameter, TypeScript can't yet tell whether a member may go either way, so the guards don't fall back to a plain `boolean` there. The else branch of `startsWithGuard` can then lose literal members, down to `never`, when the search or the position is a type parameter, and so can the else branch of `endsWithGuard` when the search is one. `includesGuard`, and `endsWithGuard` when only the position is a type parameter, keep the whole text in the else branch.
 
 _Note: a TypeScript type predicate always surfaces a plain `boolean` to the caller, so these functions trade the literal `true`/`false` return of their counterparts for the ability to narrow. Reach for the plain function when you want the literal boolean, and for the `*Guard` function when you want narrowing._
 

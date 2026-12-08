@@ -2,9 +2,9 @@ import type { IsStringLiteral } from './literals.js'
 
 /**
  * What a type guard knows about one member of the text for one search and
- * one position: the result of the check and the strings of the member that
- * can pass it (the member when it always passes, `never` when it never does
- * and `Pattern` when it may).
+ * one position: the result of the check and a type that holds every string
+ * of the member that can pass it (the member when it always passes, `never`
+ * when it never does and `Pattern` when it may).
  * T: The member of the text.
  * R: The result of the check.
  * Pattern: A template that every string passing the check matches.
@@ -17,9 +17,10 @@ type GuardCase<T extends string, R extends boolean, Pattern extends string> = [
 /**
  * Narrows a non-literal member of the text for the true branch of a type
  * guard, from its cases over every search and position: the member when it
- * always passes, `never` when it never does, and otherwise the strings of it
- * that can pass, such as `` `a${string}` `` for `string`, when that is a
- * narrower type. The member then also stays whole in the else branch.
+ * always passes, `never` when it never does, and otherwise a type that holds
+ * every string of it that can pass, such as `` `a${string}` `` for `string`,
+ * when that is a narrower type. The member then also stays in the else
+ * branch.
  * T: The member of the text.
  * C: The union of its cases.
  */

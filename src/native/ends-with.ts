@@ -142,9 +142,9 @@ export function endsWith(text: string, search: string, position = text.length) {
  * string: the type `endsWithGuard` narrows its text to in the true branch.
  * A member for which `EndsWith` is `false` is dropped. A literal member is
  * kept whole otherwise. A non-literal member that may or may not end with it
- * is narrowed to the strings of it that can, such as `` `${string}a` `` for
- * `string` and `'a'`, when that is a narrower type, so it also stays whole in
- * the else branch.
+ * is narrowed to a type that holds every string of it that can, such as
+ * `` `${string}a` `` for `string` and `'a'`, when there is a narrower one, so
+ * it also stays in the else branch.
  * When `P` is omitted each member is checked against its own end.
  * T: The union to filter.
  * S: The string to search for.
@@ -196,12 +196,19 @@ type _EndsWithResidue<
   S extends string,
   P extends number | undefined,
 > = GuardResidueGate<
-  T extends unknown ? GuardResidue<T, _EndsWithCases<T, S, P>> : never
+  T extends unknown
+    ? IsStringLiteral<T> extends true
+      ? boolean extends EndsWith<T, S, P>
+        ? true
+        : false
+      : GuardResidue<T, _EndsWithCases<T, S, P>>
+    : never
 >
 
 /**
  * A type-guard version of `endsWith` in the form that returns a plain
- * `boolean`, picked when narrowing `text` would be wrong in a branch.
+ * `boolean`, picked when TypeScript can tell that narrowing `text` would be
+ * wrong in a branch.
  * @param text the string to search.
  * @param search the string to search with.
  */
@@ -211,7 +218,8 @@ export function endsWithGuard<T extends string, S extends string>(
 ): boolean
 /**
  * A type-guard version of `endsWith` in the form that returns a plain
- * `boolean`, picked when narrowing `text` would be wrong in a branch.
+ * `boolean`, picked when TypeScript can tell that narrowing `text` would be
+ * wrong in a branch.
  * @param text the string to search.
  * @param search the string to search with.
  * @param position the index the search should end at.
@@ -224,8 +232,9 @@ export function endsWithGuard<
 /**
  * A type-guard version of `endsWith`. It narrows the input string to the
  * members of a string-literal union that end with the search string, and a
- * non-literal string such as `string` to the strings that do, such as
- * `` `${string}a` ``, keeping it whole in the else branch.
+ * non-literal string such as `string` that may or may not pass to a type
+ * that holds every string that does, such as `` `${string}a` ``, keeping it
+ * in the else branch.
  * Unlike `endsWith`, it returns a plain `boolean` (a type predicate can't also
  * surface the literal `true`/`false`), trading that literal for narrowing.
  * @param text the string to search.
@@ -253,8 +262,9 @@ export function endsWithGuard<T extends string, S extends string>(
 /**
  * A type-guard version of `endsWith`. It narrows the input string to the
  * members of a string-literal union that end with the search string, and a
- * non-literal string such as `string` to the strings that contain it, such as
- * `` `${string}a${string}` ``, keeping it whole in the else branch.
+ * non-literal string such as `string` that may or may not pass to a type
+ * that holds every string that does, such as
+ * `` `${string}a${string}` ``, keeping it in the else branch.
  * Unlike `endsWith`, it returns a plain `boolean` (a type predicate can't also
  * surface the literal `true`/`false`), trading that literal for narrowing.
  * @param text the string to search.

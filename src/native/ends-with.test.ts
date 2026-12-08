@@ -530,6 +530,44 @@ describe('endsWithGuard', () => {
     })
   })
 
+  describe('with a long text', () => {
+    test('narrows a 43-character literal with a position', () => {
+      const text = 'abcdefghij'.repeat(4).concat('abd') as
+        | 'abcdefghijabcdefghijabcdefghijabcdefghijabd'
+        | 'abcdefghijabcdefghijabcdefghijabcdefghijabz'
+      if (endsWithGuard(text, 'j', 20)) {
+        type test = Expect<
+          Equal<
+            typeof text,
+            | 'abcdefghijabcdefghijabcdefghijabcdefghijabd'
+            | 'abcdefghijabcdefghijabcdefghijabcdefghijabz'
+          >
+        >
+        expect(text.endsWith('j', 20)).toBe(true)
+      } else {
+        type test = Expect<Equal<typeof text, never>>
+        throw new Error('expected the text to end with j at 20')
+      }
+    })
+    test('narrows a 44-character literal with a position that may be undefined', () => {
+      const text = 'abcdefghij'.repeat(4).concat('abcj') as
+        | 'abcdefghijabcdefghijabcdefghijabcdefghijabcj'
+        | 'bcdefghijabcdefghijabcdefghijabcdefghijabcdz'
+      const position = 20 as 20 | undefined
+      if (endsWithGuard(text, 'j', position)) {
+        type test = Expect<
+          Equal<typeof text, 'abcdefghijabcdefghijabcdefghijabcdefghijabcj'>
+        >
+        expect(text.endsWith('j', position)).toBe(true)
+      } else {
+        type test = Expect<
+          Equal<typeof text, 'bcdefghijabcdefghijabcdefghijabcdefghijabcdz'>
+        >
+        throw new Error('expected the text to end with j at 20')
+      }
+    })
+  })
+
   describe('in a generic function', () => {
     test('narrows to the deferred filter', () => {
       const check = <X extends string>(text: X) => {
