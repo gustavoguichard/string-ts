@@ -147,6 +147,15 @@ namespace BrandedIndexTests {
   type test3 = Expect<Equal<Slice<'abc', Index, 2>, string>>
   type test4 = Expect<Equal<Slice<'ab' | 'abc', Index>, string>>
   type test5 = Expect<Equal<Slice<'abc', -1, Index>, string>>
+
+  type testLong1 = Expect<Equal<Slice<Text60, Index>, string>>
+  type testLong2 = Expect<Equal<Slice<Text60, Index, Index>, string>>
+  type testLong3 = Expect<Equal<Slice<Text60, 2, Index>, string>>
+  type testLong4 = Expect<Equal<Slice<Text60, Index, 2>, string>>
+  type testLong5 = Expect<Equal<Slice<Text60, -2, Index>, string>>
+  type testLong6 = Expect<Equal<Slice<Text300, Index>, string>>
+  type testLong7 = Expect<Equal<Slice<Text300, -2, Index>, string>>
+  type testLong8 = Expect<Equal<Slice<Text300 | Text60, Index>, string>>
 }
 
 namespace AnyTests {
@@ -393,5 +402,17 @@ describe('slice with a non-literal number index', () => {
     const result = slice(text, index)
     expect(result).toHaveLength(298)
     type test = Expect<Equal<typeof result, string>>
+  })
+
+  test('should return a string for a branded number index on a long literal text', () => {
+    const text = 'abcdefghij'.repeat(30) as Text300
+    const branded = 2 as number & { __brand: 'Index' }
+    const result = slice(text, branded)
+    expect(result).toHaveLength(298)
+    type test = Expect<Equal<typeof result, string>>
+
+    const result2 = slice(text, -2, branded)
+    expect(result2).toEqual('')
+    type test2 = Expect<Equal<typeof result2, string>>
   })
 })
