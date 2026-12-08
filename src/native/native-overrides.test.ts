@@ -15,6 +15,34 @@ describe('String.prototype.charAt', () => {
     expect(result).toEqual(expected)
     type test = Expect<Equal<typeof result, typeof expected>>
   })
+
+  test('test 2', () => {
+    const result = 'abcdef'.charAt(6)
+    const expected = ''
+    expect(result).toEqual(expected)
+    type test = Expect<Equal<typeof result, typeof expected>>
+  })
+
+  test('test 3', () => {
+    const result = 'abcdef'.charAt(-1)
+    const expected = ''
+    expect(result).toEqual(expected)
+    type test = Expect<Equal<typeof result, typeof expected>>
+  })
+
+  test('test 4', () => {
+    const result = 'abcdef'.charAt(1.5)
+    const expected = 'b'
+    expect(result).toEqual(expected)
+    type test = Expect<Equal<typeof result, typeof expected>>
+  })
+
+  test('test 5', () => {
+    const data = 'ab' as 'ab' | 'abcdef'
+    const result = data.charAt(3)
+    expect(result).toEqual('')
+    type test = Expect<Equal<typeof result, '' | 'd'>>
+  })
 })
 
 describe('String.prototype.concat', () => {
