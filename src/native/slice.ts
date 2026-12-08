@@ -4,7 +4,7 @@ import type { Math } from '../internal/math.js'
 /**
  * Slices a string from a startIndex to an endIndex.
  * Negative indices count from the end and are clamped to the start of the string, for each member of a union.
- * An index typed `number` rather than a literal gives `string`, however long the string.
+ * An index that isn't a whole-number literal from -999 to 999, such as `number`, `1.5` or `1e21`, gives `string`, however long the string.
  * For a template literal type, the literal characters from the start index up to the first non-literal hole are kept.
  * A slice that takes any part of a hole is never a guessed literal: without an end index, a slice that starts before
  * the hole keeps it as a template; otherwise the result is non-literal, usually `string`.
@@ -22,12 +22,16 @@ export type Slice<
   ? string
   : T extends unknown
     ? endIndex extends number
-      ? number extends startIndex | endIndex
+      ? number extends Math.Index<startIndex | endIndex>
         ? string
-        : _Slice<T, _ClampIndex<T, startIndex>, _ClampIndex<T, endIndex>>
-      : number extends startIndex
+        : _Slice<
+            T,
+            _ClampIndex<T, Math.Index<startIndex>>,
+            _ClampIndex<T, Math.Index<endIndex>>
+          >
+      : number extends Math.Index<startIndex>
         ? string
-        : _SliceStart<T, _ClampIndex<T, startIndex>>
+        : _SliceStart<T, _ClampIndex<T, Math.Index<startIndex>>>
     : never
 
 type _ClampIndex<T extends string, index extends number> = index extends unknown
@@ -98,7 +102,8 @@ type _SliceStart<
  * @param str the string to slice.
  * @param start the start index.
  * @param end the end index.
- * @returns the sliced string in both type level and runtime.
+ * @returns the sliced string in both type level and runtime. The type is
+ * `string` for an index that isn't a whole-number literal from -999 to 999.
  * @example slice('hello world', 6) // 'world'
  * @example slice('hello world', -5) // 'world'
  * @example slice('hello world', -20, 5) // 'hello'
