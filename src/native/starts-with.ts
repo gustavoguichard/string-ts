@@ -6,8 +6,9 @@ import type { Slice } from './slice.js'
 /**
  * Checks if a string starts with another string, for each member of a union
  * of texts, searches or positions. It is exact for an omitted or whole-number
- * literal position (a negative one counts as 0) and `boolean` for any other
- * position, such as `number` or `1.5`, unless the search is empty.
+ * literal position under 1000 (a negative one counts as 0) and `boolean` for
+ * any other position, such as `number`, `1.5` or `1000`, unless the search is
+ * empty.
  * T: The string to check.
  * S: The string to check against.
  * P: The position to start the search.
@@ -50,7 +51,7 @@ type _StartsWith<
  * @param text the string to search.
  * @param search the string to search with.
  * @param position the index to start search at. The result is exact for a
- * whole-number literal and `boolean` for any other position.
+ * whole-number literal under 1000 and `boolean` for any other position.
  * @returns boolean, whether or not the text string starts with the search string.
  * @example startsWith('abc', 'a') // true
  * @example startsWith('abc', 'b', 1) // true

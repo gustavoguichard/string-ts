@@ -58,6 +58,9 @@ namespace PositionTypeTests {
     Equal<EndsWith<'abc', 'c', number & { __brand: 'x' }>, boolean>
   >
   type test13 = Expect<Equal<EndsWith<'abc', '', number>, true>>
+  type test14 = Expect<Equal<EndsWith<'abc', 'b', 10000>, boolean>>
+  type test15 = Expect<Equal<EndsWith<'abc', 'b', 10100>, boolean>>
+  type test16 = Expect<Equal<EndsWith<'abc', 'c', -10000>, false>>
 }
 
 describe('endsWith', () => {

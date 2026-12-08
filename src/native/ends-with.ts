@@ -8,8 +8,8 @@ import type { StartsWith } from './starts-with.js'
  * Checks if a string ends with another string, for each member of a union of
  * texts, searches or positions, each text against its own length when the
  * position is omitted. It is exact for an omitted or whole-number literal
- * position and `boolean` for any other position, such as `number` or `1.5`,
- * unless the search is empty. A negative position counts as 0, like the
+ * position under 1000 and `boolean` for any other position, such as `number`,
+ * `1.5` or `1000`, unless the search is empty. A negative position counts as 0, like the
  * native method, so only an empty search string matches.
  * T: The string to check.
  * S: The string to check against.
@@ -37,7 +37,7 @@ export type EndsWith<
  * @param search the string to search with.
  * @param position the index the search should end at. A negative position is
  * clamped to 0, so only an empty search string matches. The result is exact
- * for a whole-number literal and `boolean` for any other position.
+ * for a whole-number literal under 1000 and `boolean` for any other position.
  * @returns boolean, whether or not the text string ends with the search string.
  * @example endsWith('abc', 'c') // true
  * @example endsWith('abc', '', -1) // true

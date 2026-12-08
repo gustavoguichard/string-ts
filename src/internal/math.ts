@@ -28,7 +28,7 @@ namespace Math {
 
   export type Index<I extends number> = I extends unknown
     ? `${I}` extends `${bigint}`
-      ? `${I}` extends `${'' | '-'}${bigint}${bigint}${bigint}${bigint}`
+      ? `${I}` extends `${'' | '-'}${bigint}${bigint}${bigint}${bigint}${string}`
         ? number
         : `${I}` extends `${infer N extends number}`
           ? N

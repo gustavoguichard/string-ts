@@ -39,6 +39,8 @@ namespace PositionTypeTests {
     Equal<Includes<'abc', 'a', number & { __brand: 'x' }>, boolean>
   >
   type test14 = Expect<Equal<Includes<'abc', '', number>, true>>
+  type test15 = Expect<Equal<Includes<'abc', 'b', 10000>, boolean>>
+  type test16 = Expect<Equal<Includes<'abc', 'b', -10000>, true>>
 }
 
 namespace NonLiteralTypeTests {

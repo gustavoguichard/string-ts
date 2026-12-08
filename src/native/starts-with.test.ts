@@ -43,6 +43,7 @@ namespace PositionTypeTests {
     Equal<StartsWith<'abc', 'a', number & { __brand: 'x' }>, boolean>
   >
   type test13 = Expect<Equal<StartsWith<'abc', '', number>, true>>
+  type test14 = Expect<Equal<StartsWith<'abc', 'b', 100000>, boolean>>
 }
 
 describe('startsWith', () => {

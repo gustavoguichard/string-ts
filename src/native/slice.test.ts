@@ -301,6 +301,11 @@ namespace OtherIndexTests {
   type test10 = Expect<Equal<Slice<'abcde', 999>, ''>>
   type test11 = Expect<Equal<Slice<'abcde', Index.One>, 'bcde'>>
   type test12 = Expect<Equal<Slice<'abcde', 1 | 1.5>, string>>
+  type test13 = Expect<Equal<Slice<'abcde', 10000>, string>>
+  type test14 = Expect<Equal<Slice<'abcde', -10000>, string>>
+  type test15 = Expect<Equal<Slice<'abcde', 0, 10000>, string>>
+  type test16 = Expect<Equal<Slice<'abcde', 0, -10000>, string>>
+  type test17 = Expect<Equal<Slice<'abcde', 1e20>, string>>
 }
 
 describe('slice with an index that is not a whole-number literal', () => {
@@ -312,6 +317,12 @@ describe('slice with an index that is not a whole-number literal', () => {
 
   test('should return a string for an index of 1000 or more', () => {
     const result = slice('abcde', 1000)
+    expect(result).toEqual('')
+    type test = Expect<Equal<typeof result, string>>
+  })
+
+  test('should return a string for a round index of 10000 or more', () => {
+    const result = slice('abcde', 0, -10000)
     expect(result).toEqual('')
     type test = Expect<Equal<typeof result, string>>
   })
