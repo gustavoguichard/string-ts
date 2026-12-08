@@ -17,6 +17,18 @@ namespace TypeTransforms {
 }
 
 describe('snakeCase', () => {
+  test('with no words', () => {
+    const empty = snakeCase('')
+    const whitespace = snakeCase('   ')
+    const separators = snakeCase('-_')
+    expect(empty).toEqual('')
+    expect(whitespace).toEqual('')
+    expect(separators).toEqual('')
+    type test = Expect<
+      Equal<[typeof empty, typeof whitespace, typeof separators], ['', '', '']>
+    >
+  })
+
   test('casing functions', () => {
     const expected =
       'some_weird_cased_$*_string_1986_foo_bar_w_for_wumbo' as const

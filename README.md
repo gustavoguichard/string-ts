@@ -675,7 +675,11 @@ import { words } from 'string-ts'
 const str = '-20someVery-weird String'
 const result = words(str)
 //    ^ ['20', 'some', 'Very', 'weird', 'String']
+const noWords = words('-_ ')
+//    ^ []
 ```
+
+A string with no words, such as an empty string or one made only of separators, gives an empty tuple.
 
 ## Strongly-typed shallow transformation of objects
 

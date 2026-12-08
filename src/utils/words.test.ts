@@ -96,4 +96,61 @@ describe('words', () => {
     expect(result).toEqual(expected)
     type test = Expect<Equal<typeof result, Mutable<typeof expected>>>
   })
+
+  test('it returns an empty array for an empty string', () => {
+    const result = words('')
+    expect(result).toEqual([])
+    type test = Expect<Equal<typeof result, []>>
+  })
+
+  test('it returns an empty array for a single space', () => {
+    const result = words(' ')
+    expect(result).toEqual([])
+    type test = Expect<Equal<typeof result, []>>
+  })
+
+  test('it returns an empty array for only spaces', () => {
+    const result = words('   ')
+    expect(result).toEqual([])
+    type test = Expect<Equal<typeof result, []>>
+  })
+
+  test('it returns an empty array for only separators', () => {
+    const result = words('-_')
+    expect(result).toEqual([])
+    type test = Expect<Equal<typeof result, []>>
+  })
+
+  test('it returns an empty array for only dots', () => {
+    const result = words('...')
+    expect(result).toEqual([])
+    type test = Expect<Equal<typeof result, []>>
+  })
+
+  test('it returns an empty array for separators mixed with spaces', () => {
+    const result = words(' - _ . / ')
+    expect(result).toEqual([])
+    type test = Expect<Equal<typeof result, []>>
+  })
+
+  test('it ignores leading and trailing separators around words', () => {
+    const expected = ['hello', 'World'] as const
+    const result = words('--_ hello World. _-')
+    expect(result).toEqual(expected)
+    type test = Expect<Equal<typeof result, Mutable<typeof expected>>>
+  })
+
+  test('it returns an empty array for the empty member of a union', () => {
+    const data = '' as '' | 'a-b'
+    const result = words(data)
+    expect(result).toEqual([])
+    type test = Expect<Equal<typeof result, [] | ['a', 'b']>>
+  })
+
+  test('it returns an empty array for a non-literal string with no words', () => {
+    const data = ' - ' as string
+    const result = words(data)
+    expect(result).toEqual([])
+    type test = Expect<Equal<typeof result, string[]>>
+  })
 })

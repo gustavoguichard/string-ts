@@ -57,7 +57,7 @@ export type Words<
 /**
  * A strongly-typed function to extract the words from a sentence.
  * @param sentence the sentence to extract the words from.
- * @returns an array of words in both type level and runtime.
+ * @returns an array of words in both type level and runtime, empty when the sentence has no words.
  * @example words('helloWorld') // ['hello', 'World']
  */
 export function words<T extends string>(sentence: T): Words<T> {
@@ -70,5 +70,6 @@ export function words<T extends string>(sentence: T): Words<T> {
     .replace(/([a-z])([A-Z])/g, '$1 $2') // Step 6: From lower to upper
     .replace(/([A-Z])([A-Z][a-z])/g, '$1 $2') // Step 7: From upper to upper and lower
     .trim() // Step 8: Trim the last word
-    .split(/\s+/g) as Words<T>
+    .split(/\s+/g)
+    .filter(Boolean) as Words<T>
 }

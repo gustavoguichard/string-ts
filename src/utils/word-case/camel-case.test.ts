@@ -17,6 +17,18 @@ namespace TypeTransforms {
 }
 
 describe('camelCase', () => {
+  test('with no words', () => {
+    const empty = camelCase('')
+    const whitespace = camelCase('   ')
+    const separators = camelCase('-_')
+    expect(empty).toEqual('')
+    expect(whitespace).toEqual('')
+    expect(separators).toEqual('')
+    type test = Expect<
+      Equal<[typeof empty, typeof whitespace, typeof separators], ['', '', '']>
+    >
+  })
+
   test('casing functions', () => {
     const expected = 'someWeirdCased$*String1986FooBarWForWumbo' as const
     const result = camelCase(WEIRD_TEXT)
