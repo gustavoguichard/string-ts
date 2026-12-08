@@ -29,11 +29,13 @@ export type Truncate<
 /**
  * A strongly typed function to truncate a string if it's longer than the given maximum string length.
  * The last characters of the truncated string are replaced with the omission string which defaults to "...".
+ * When the maximum length is smaller than the omission, only the omission is returned.
  * @param sentence the sentence to extract the words from.
  * @param length the maximum length of the string.
  * @param omission the string to append to the end of the truncated string.
  * @returns the truncated string
  * @example truncate('Hello, World', 8) // 'Hello...'
+ * @example truncate('Hello, World', 2) // '...'
  */
 export function truncate<
   T extends string,
@@ -42,6 +44,7 @@ export function truncate<
 >(sentence: T, length: S, omission = '...' as P) {
   if (length < 0) return omission as Truncate<T, S, P>
   if (sentence.length <= length) return sentence as Truncate<T, S, P>
+  if (length < omission.length) return omission as Truncate<T, S, P>
   return join([
     sentence.slice(0, length - omission.length),
     omission,

@@ -672,7 +672,11 @@ import { truncate } from 'string-ts'
 const str = '-20someVery-weird String'
 const result = truncate(str, 8)
 //    ^ '-20so...'
+const noRoom = truncate(str, 2)
+//    ^ '...'
 ```
+
+When the maximum length is smaller than the omission there is no room for the sentence, so only the omission is returned.
 
 ### words
 
