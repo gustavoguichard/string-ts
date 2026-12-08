@@ -17,7 +17,8 @@ import type { Slice } from './slice.js'
  * Checks if a string starts with another string.
  * Like the runtime, a negative position is clamped to 0, a non-integer position
  * is truncated toward zero, and each member of a union of positions is checked
- * on its own.
+ * on its own. An empty search string always matches, so the result is `true`
+ * for `''` even when the position is a `number`.
  * T: The string to check.
  * S: The string to check against.
  * P: The position to start the search.
@@ -51,7 +52,11 @@ export type StartsWith<
         : `${P}` extends `${infer W extends number}.${string}`
           ? StartsWith<Slice<T, W>, S>
           : StartsWith<Slice<T, P>, S>
-  : boolean
+  : [string] extends [S]
+    ? boolean
+    : [S, ''] extends ['', S]
+      ? true
+      : boolean
 
 /**
  * A strongly-typed version of `String.prototype.startsWith`.
