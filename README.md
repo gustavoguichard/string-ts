@@ -362,6 +362,8 @@ const looselyTypedResult = replace(str, /-/, ' ')
 //    ^ string
 const withPattern = replace(str, '-', '[$&]')
 //    ^ 'hello[-]world-'
+const withEmptyLookup = replace(str, '', '>')
+//    ^ '>hello-world-'
 ```
 
 The `$$`, `$&`, `` $` `` and `$'` replacement patterns are interpreted at the type level, just like the native method does with a string lookup.
@@ -384,9 +386,13 @@ const looselyTypedResult = replaceAll(str, /-/g, ' ')
 //    ^ string
 const withPattern = replaceAll(str, '-', '[$&]')
 //    ^ 'hello[-]world[-]'
+const withEmptyLookup = replaceAll('abc', '', '-')
+//    ^ '-a-b-c-'
 ```
 
 The `$$`, `$&`, `` $` `` and `$'` replacement patterns are interpreted at the type level, just like the native method does with a string lookup.
+
+_Note: the type resolves up to 998 matches in a single sentence; past that, widen the sentence to `string` to avoid a compile error. See [Known limitations](#known-limitations)._
 
 ### slice
 
@@ -1104,6 +1110,7 @@ TypeScript has an internal limit on how deeply it can evaluate recursive types. 
 | Function / Type | Exact-literal limit | Behaviour beyond limit |
 |---|---|---|
 | `repeat` / `Repeat` | count ≤ 45 | Returns `string` |
+| `replaceAll` / `ReplaceAll` | ≤ 998 matches (≤ 998 chars with an empty lookup) | Compile error (TS2589) |
 | `padStart` / `PadStart` | padding ≤ 45 chars | Returns `` `${string}<original>` `` |
 | `padEnd` / `PadEnd` | padding ≤ 45 chars | Returns `` `<original>${string}` `` |
 | `split` / `Split` | ≤ 999 pieces (≤ 998 chars with an empty delimiter) | Compile error (TS2589) |

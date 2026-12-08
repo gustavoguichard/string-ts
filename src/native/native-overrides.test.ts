@@ -192,12 +192,26 @@ describe('String.prototype.replace', () => {
     expect(result).toEqual(expected)
     type test = Expect<Equal<typeof result, typeof expected>>
   })
+
+  test('empty lookup', () => {
+    const result = 'abc'.replace('', '$`|')
+    const expected = '|abc'
+    expect(result).toEqual(expected)
+    type test = Expect<Equal<typeof result, typeof expected>>
+  })
 })
 
 describe('String.prototype.replaceAll', () => {
   test('test 1', () => {
     const result = 'a.b.c'.replaceAll('.', ',')
     const expected = 'a,b,c'
+    expect(result).toEqual(expected)
+    type test = Expect<Equal<typeof result, typeof expected>>
+  })
+
+  test('empty lookup', () => {
+    const result = 'abc'.replaceAll('', '$`|')
+    const expected = '|aa|bab|cabc|'
     expect(result).toEqual(expected)
     type test = Expect<Equal<typeof result, typeof expected>>
   })

@@ -3,9 +3,11 @@ import type { ApplyReplacementPatterns } from '../internal/replacement.js'
 
 /**
  * Replaces the first occurrence of a string with another string.
+ * An empty lookup matches at the start of the sentence, so the replacement is inserted there, like the native method does.
  * sentence: The sentence to replace.
  * lookup: The lookup string to be replaced.
  * replacement: The replacement string.
+ * @example Replace<'abc', '', '-'> // '-abc'
  */
 export type Replace<
   sentence extends string,
@@ -13,9 +15,13 @@ export type Replace<
   replacement extends string = '',
 > = lookup extends string
   ? IsStringLiteral<lookup | sentence | replacement> extends true
-    ? sentence extends `${infer rest}${lookup}${infer rest2}`
-      ? `${rest}${ApplyReplacementPatterns<replacement, lookup, rest, rest2>}${rest2}`
-      : sentence
+    ? lookup extends ''
+      ? sentence extends string
+        ? `${ApplyReplacementPatterns<replacement, '', '', sentence>}${sentence}`
+        : never
+      : sentence extends `${infer rest}${lookup}${infer rest2}`
+        ? `${rest}${ApplyReplacementPatterns<replacement, lookup, rest, rest2>}${rest2}`
+        : sentence
     : string
   : string // Regex used, can't preserve literal
 /**

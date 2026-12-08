@@ -17,11 +17,28 @@ type ReplaceAllLiteral<
     >
   : `${result}${sentence}`
 
+type ReplaceAllEmptyLookup<
+  sentence extends string,
+  replacement extends string,
+  before extends string = '',
+  result extends string = '',
+> = sentence extends `${infer char}${infer rest}`
+  ? ReplaceAllEmptyLookup<
+      rest,
+      replacement,
+      `${before}${char}`,
+      `${result}${ApplyReplacementPatterns<replacement, '', before, sentence>}${char}`
+    >
+  : `${result}${ApplyReplacementPatterns<replacement, '', before, ''>}`
+
 /**
  * Replaces all the occurrences of a string with another string.
+ * An empty lookup matches before every character and at the end of the sentence, so the replacement is inserted at each of those positions, like the native method does.
+ * The literal is resolved for up to 998 matches in a sentence; beyond that TypeScript reports the type as excessively deep.
  * sentence: The sentence to replace.
  * lookup: The lookup string to be replaced.
  * replacement: The replacement string.
+ * @example ReplaceAll<'abc', '', '-'> // '-a-b-c-'
  */
 export type ReplaceAll<
   sentence extends string,
@@ -30,7 +47,9 @@ export type ReplaceAll<
 > = lookup extends string
   ? IsStringLiteral<lookup | sentence | replacement> extends true
     ? replacement extends string
-      ? ReplaceAllLiteral<sentence, lookup, replacement>
+      ? lookup extends ''
+        ? ReplaceAllEmptyLookup<sentence, replacement>
+        : ReplaceAllLiteral<sentence, lookup, replacement>
       : never
     : string
   : string // Regex used, can't preserve literal
