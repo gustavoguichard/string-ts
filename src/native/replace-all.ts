@@ -34,6 +34,7 @@ type ReplaceAllEmptyLookup<
 /**
  * Replaces all the occurrences of a string with another string.
  * An empty lookup matches before every character and at the end of the sentence, so the replacement is inserted at each of those positions, like the native method does.
+ * The literal is resolved for up to 998 matches in a sentence; beyond that TypeScript reports the type as excessively deep.
  * sentence: The sentence to replace.
  * lookup: The lookup string to be replaced.
  * replacement: The replacement string.
