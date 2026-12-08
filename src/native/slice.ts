@@ -4,6 +4,11 @@ import type { Math } from '../internal/math.js'
 /**
  * Slices a string from a startIndex to an endIndex.
  * Negative indices count from the end and are clamped to the start of the string, for each member of a union.
+ * For a template literal type, the literal characters from the start index up to the first non-literal hole are kept.
+ * A slice that takes any part of a hole is never a guessed literal: without an end index, a slice that starts before
+ * the hole keeps it as a template; otherwise the result is non-literal, usually `string`.
+ * Slice<`abc${string}`, 1> is `bc${string}`, Slice<`abc${string}`, 0, 3> is 'abc',
+ * Slice<`abc${string}`, 3> and Slice<`abc${string}`, 0, 4> are string.
  * T: The string to slice.
  * startIndex: The start index.
  * endIndex: The end index.
@@ -12,11 +17,13 @@ export type Slice<
   T extends string,
   startIndex extends number = 0,
   endIndex extends number | undefined = undefined,
-> = T extends unknown
-  ? endIndex extends number
-    ? _Slice<T, _ClampIndex<T, startIndex>, _ClampIndex<T, endIndex>>
-    : _SliceStart<T, _ClampIndex<T, startIndex>>
-  : never
+> = [unknown] extends [T]
+  ? string
+  : T extends unknown
+    ? endIndex extends number
+      ? _Slice<T, _ClampIndex<T, startIndex>, _ClampIndex<T, endIndex>>
+      : _SliceStart<T, _ClampIndex<T, startIndex>>
+    : never
 
 type _ClampIndex<T extends string, index extends number> = index extends unknown
   ? IsStringLiteral<T> extends true
@@ -77,7 +84,7 @@ type _SliceStart<
     : IsStringLiteral<T> extends true
       ? _result
       : startIndex extends 0
-        ? _result
+        ? T
         : string
   : string
 
