@@ -427,11 +427,14 @@ const result = split(str, '-')
 ### startsWith
 
 This function is a strongly-typed counterpart of `String.prototype.startsWith`.
+Like the native method, a negative position is clamped to `0` and a non-integer position is truncated toward zero.
 
 ```ts
 import { startsWith } from 'string-ts'
 
 const result = startsWith('abc', 'a')
+//    ^ true
+const fromPosition = startsWith('abc', 'b', 1.5)
 //    ^ true
 ```
 
