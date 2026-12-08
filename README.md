@@ -1058,15 +1058,21 @@ const result = deepTransformKeys(data, toUpperCase) as MyType<typeof data>
 
 ### Type-level recursion depth
 
-TypeScript has an internal limit on how deeply it can evaluate recursive types. Some `string-ts` types rely on recursion, so very large inputs will cause the type to fall back to `string` (or a template literal like `` `${string}hello` ``) instead of computing the exact literal.
+TypeScript has an internal limit on how deeply it can evaluate recursive types. Some `string-ts` types rely on recursion, so past a certain input size they can't compute the exact literal. Depending on the type, the result then either falls back to a wider type such as `string` (or a template literal like `` `${string}hello` ``), or TypeScript reports a compile error, "Type instantiation is excessively deep and possibly infinite" (TS2589). The last column says which one applies.
 
 | Function / Type | Exact-literal limit | Behaviour beyond limit |
 |---|---|---|
 | `repeat` / `Repeat` | count ≤ 45 | Returns `string` |
 | `padStart` / `PadStart` | padding ≤ 45 chars | Returns `` `${string}<original>` `` |
 | `padEnd` / `PadEnd` | padding ≤ 45 chars | Returns `` `<original>${string}` `` |
+| `split` / `Split` | ≤ 999 pieces (≤ 998 chars with an empty delimiter) | Compile error (TS2589) |
+| `length` / `Length` | ≤ 998 chars | Compile error (TS2589) |
+| `padStart` / `PadStart`, `padEnd` / `PadEnd` | string ≤ 998 chars and target length ≤ 999, whatever the padding | Compile error (TS2589) |
+| `charAt` / `CharAt`, `truncate` / `Truncate`, `endsWith` (or `EndsWith` with a position), `slice` / `Slice` with a negative index | string ≤ 998 chars | Compile error (TS2589) |
 
-Runtime behaviour is unaffected — only the inferred type widens.
+Runtime behaviour is unaffected — only the inferred type changes: it widens, or the call doesn't compile.
+
+The types in the last row also get slower to check as the literal grows, `endsWith` with a position and `slice` with a negative index the most: a call on a literal close to the limit can take a long time to type-check.
 
 ## 🎙️ Interview
 

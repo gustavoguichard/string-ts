@@ -3,6 +3,7 @@ import type { Split } from './split.js'
 
 /**
  * Gets the length of a string.
+ * Literals resolve up to 998 characters; longer ones are a compile error (TS2589).
  */
 export type Length<T extends string> =
   IsStringLiteral<T> extends true ? Split<T>['length'] : number
