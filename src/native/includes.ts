@@ -1,3 +1,4 @@
+import type { Guard } from '../internal/guards.js'
 import type { IsStringLiteral } from '../internal/literals.js'
 import type { Math } from '../internal/math.js'
 import type { Slice } from './slice.js'
@@ -56,24 +57,31 @@ export function includes<
 }
 
 /**
- * Narrows a string-literal union to the members that include another string.
- * It keeps every member for which `Includes` isn't provably `false`, so
- * non-literal members are preserved instead of being narrowed to `never`.
+ * The type `includesGuard` narrows its text to: the members for which
+ * `Includes` isn't `false`, with a non-literal member such as `string`
+ * narrowed to the strings that include the search.
  * T: The union to filter.
  * S: The string to search for.
  * P: The position to start the search.
+ * @example
+ * WhenIncludes<'abc' | 'xyz', 'b'> // 'abc'
+ * WhenIncludes<string, 'b'> // `${string}b${string}`
  */
 export type WhenIncludes<
   T extends string,
   S extends string,
-  P extends number = 0,
-> = T extends unknown ? (Includes<T, S, P> extends false ? never : T) : never
+  P extends number | undefined = 0,
+> = T extends unknown
+  ? Guard.Narrow<T, Includes<T, S, P>, Guard.Pattern<S, 'any'>>
+  : never
 
 /**
- * A type-guard version of `includes`. It narrows the input string to the
- * members of a string-literal union that include the search string.
- * Unlike `includes`, it returns a plain `boolean` (a type predicate can't also
- * surface the literal `true`/`false`), trading that literal for narrowing.
+ * A type-guard version of `includes`. It narrows the text in both branches,
+ * a non-literal text such as `string` to the strings that include the search
+ * in the true branch. When a literal member may or may not include it (a
+ * non-literal search, or a position that isn't a whole-number literal) it
+ * doesn't narrow. It returns a plain `boolean`, as a type predicate can't
+ * also surface the literal `true`/`false`.
  * @param text the string to search
  * @param search the string to search with
  * @param position the index to start search at
@@ -87,7 +95,23 @@ export type WhenIncludes<
 export function includesGuard<
   T extends string,
   S extends string,
-  P extends number = 0,
->(text: T, search: S, position = 0 as P): text is WhenIncludes<T, S, P> {
+  P extends number | undefined = 0,
+>(
+  text: T,
+  search: S &
+    Guard.Decided<
+      T extends unknown
+        ? Guard.Undecided<T, Includes<T, S, P>, Guard.Pattern<S, 'any'>>
+        : never
+    >,
+  ...position: [] | [position: P]
+): text is WhenIncludes<T, S, P>
+/** The form of `includesGuard` that doesn't narrow. */
+export function includesGuard(
+  text: string,
+  search: string,
+  position?: number
+): boolean
+export function includesGuard(text: string, search: string, position?: number) {
   return text.includes(search, position)
 }

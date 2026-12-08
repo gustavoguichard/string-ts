@@ -133,7 +133,9 @@ namespace GuardTypeTests {
   // a single non-matching member narrows to `never`
   type test3 = Expect<Equal<WhenIncludes<'xyz', 'bcd'>, never>>
   // non-literal members can't be ruled out, so they're kept
-  type test4 = Expect<Equal<WhenIncludes<string, 'bcd'>, string>>
+  type test4 = Expect<
+    Equal<WhenIncludes<string, 'bcd'>, `${string}bcd${string}`>
+  >
   type test5 = Expect<Equal<WhenIncludes<'abcde', string>, 'abcde'>>
   // honors the position argument
   type test6 = Expect<Equal<WhenIncludes<'abcde', 'a', 1>, never>>
@@ -158,6 +160,75 @@ describe('includesGuard', () => {
         type test = Expect<
           Equal<typeof reportType, 'HouseFirstReading' | 'CurrentStatus'>
         >
+      }
+    })
+    test('narrows a union of searches when every search agrees on each member', () => {
+      const text = 'abc' as 'abc' | 'xyz'
+      if (includesGuard(text, 'b' as 'b' | 'c')) {
+        type test = Expect<Equal<typeof text, 'abc'>>
+      } else {
+        type test = Expect<Equal<typeof text, 'xyz'>>
+      }
+    })
+    test('keeps a non-literal text in the else branch', () => {
+      const text = 'a/b' as string
+      if (includesGuard(text, '/')) {
+        type test = Expect<Equal<typeof text, `${string}/${string}`>>
+      } else {
+        type test = Expect<Equal<typeof text, string>>
+      }
+    })
+    test('keeps a template text in the else branch', () => {
+      const text = 'id-1' as `id-${string}`
+      if (includesGuard(text, '1')) {
+        type test = Expect<
+          Equal<typeof text, `id-${string}` & `${string}1${string}`>
+        >
+      } else {
+        type test = Expect<Equal<typeof text, `id-${string}`>>
+      }
+    })
+  })
+
+  describe('when the result is not known for a member', () => {
+    const text = 'abc' as 'abc' | 'xyz'
+    test('does not narrow for a non-literal search', () => {
+      const search = 'a' as string
+      if (includesGuard(text, search)) {
+        type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
+      } else {
+        type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
+      }
+    })
+    test('does not narrow for a union of searches that splits a member', () => {
+      if (includesGuard(text, 'a' as 'a' | 'x')) {
+        type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
+      } else {
+        type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
+      }
+    })
+    test('does not narrow for a position typed number', () => {
+      const position: number = 1
+      if (includesGuard(text, 'a', position)) {
+        type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
+      } else {
+        type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
+      }
+    })
+    test('does not narrow when the position may be undefined', () => {
+      if (includesGuard(text, 'a', undefined as 1 | undefined)) {
+        type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
+        expect(text).toBe('abc')
+      } else {
+        type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
+      }
+    })
+    test('does not narrow a non-literal text for an empty search among others', () => {
+      const str = 'abc' as string
+      if (includesGuard(str, '' as '' | 'x')) {
+        type test = Expect<Equal<typeof str, string>>
+      } else {
+        type test = Expect<Equal<typeof str, string>>
       }
     })
   })

@@ -1,3 +1,4 @@
+import type { Guard } from '../internal/guards.js'
 import type { Math } from '../internal/math.js'
 import type { Reverse } from '../utils/reverse.js'
 import type { Slice } from './slice.js'
@@ -50,25 +51,37 @@ export function endsWith<
 }
 
 /**
- * Narrows a string-literal union to the members that end with another string.
- * It keeps every member for which `EndsWith` isn't provably `false`, so
- * non-literal members are preserved instead of being narrowed to `never`.
- * When `P` is omitted each member is checked against its own end.
+ * The type `endsWithGuard` narrows its text to: the members for which
+ * `EndsWith` isn't `false`, with a non-literal member such as `string`
+ * narrowed to the strings that end with the search (or contain it, for a
+ * given position).
  * T: The union to filter.
  * S: The string to search for.
  * P: The position the search should end.
+ * @example
+ * WhenEndsWith<'abc' | 'xyz', 'c'> // 'abc'
+ * WhenEndsWith<string, 'c'> // `${string}c`
  */
 export type WhenEndsWith<
   T extends string,
   S extends string,
   P extends number | undefined = undefined,
-> = T extends unknown ? (EndsWith<T, S, P> extends false ? never : T) : never
+> = T extends unknown
+  ? Guard.Narrow<T, EndsWith<T, S, P>, _EndsWithPattern<S, P>>
+  : never
+
+type _EndsWithPattern<
+  S extends string,
+  P extends number | undefined,
+> = Guard.Pattern<S, [P] extends [undefined] ? 'end' : 'any'>
 
 /**
- * A type-guard version of `endsWith`. It narrows the input string to the
- * members of a string-literal union that end with the search string.
- * Unlike `endsWith`, it returns a plain `boolean` (a type predicate can't also
- * surface the literal `true`/`false`), trading that literal for narrowing.
+ * A type-guard version of `endsWith`. It narrows the text in both branches,
+ * a non-literal text such as `string` to the strings that end with the
+ * search in the true branch. When a literal member may or may not end with
+ * it (a non-literal search, or a position that isn't a whole-number literal)
+ * it doesn't narrow. It returns a plain `boolean`, as a type predicate can't
+ * also surface the literal `true`/`false`.
  * @param text the string to search.
  * @param search the string to search with.
  * @param position the index the search should end at. A negative position is
@@ -84,6 +97,22 @@ export function endsWithGuard<
   T extends string,
   S extends string,
   P extends number | undefined = undefined,
->(text: T, search: S, position?: P): text is WhenEndsWith<T, S, P> {
+>(
+  text: T,
+  search: S &
+    Guard.Decided<
+      T extends unknown
+        ? Guard.Undecided<T, EndsWith<T, S, P>, _EndsWithPattern<S, P>>
+        : never
+    >,
+  ...position: [] | [position: P]
+): text is WhenEndsWith<T, S, P>
+/** The form of `endsWithGuard` that doesn't narrow. */
+export function endsWithGuard(
+  text: string,
+  search: string,
+  position?: number
+): boolean
+export function endsWithGuard(text: string, search: string, position?: number) {
   return text.endsWith(search, position)
 }

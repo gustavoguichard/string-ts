@@ -1,3 +1,4 @@
+import type { Guard } from '../internal/guards.js'
 import type { IsStringLiteral } from '../internal/literals.js'
 import type { Math } from '../internal/math.js'
 import type { Slice } from './slice.js'
@@ -63,24 +64,40 @@ export function startsWith<
 }
 
 /**
- * Narrows a string-literal union to the members that start with another string.
- * It keeps every member for which `StartsWith` isn't provably `false`, so
- * non-literal members are preserved instead of being narrowed to `never`.
+ * The type `startsWithGuard` narrows its text to: the members for which
+ * `StartsWith` isn't `false`, with a non-literal member such as `string`
+ * narrowed to the strings that start with the search (or contain it, for a
+ * position after the start).
  * T: The union to filter.
  * S: The string to search for.
  * P: The position to start the search.
+ * @example
+ * WhenStartsWith<'abc' | 'xyz', 'a'> // 'abc'
+ * WhenStartsWith<string, 'a'> // `a${string}`
  */
 export type WhenStartsWith<
   T extends string,
   S extends string,
-  P extends number = 0,
-> = T extends unknown ? (StartsWith<T, S, P> extends false ? never : T) : never
+  P extends number | undefined = 0,
+> = T extends unknown
+  ? Guard.Narrow<T, StartsWith<T, S, P>, _StartsWithPattern<S, P>>
+  : never
+
+type _StartsWithPattern<
+  S extends string,
+  P extends number | undefined,
+> = Guard.Pattern<
+  S,
+  Math.Position<P extends number ? P : 0> extends 0 ? 'start' : 'any'
+>
 
 /**
- * A type-guard version of `startsWith`. It narrows the input string to the
- * members of a string-literal union that start with the search string.
- * Unlike `startsWith`, it returns a plain `boolean` (a type predicate can't also
- * surface the literal `true`/`false`), trading that literal for narrowing.
+ * A type-guard version of `startsWith`. It narrows the text in both branches,
+ * a non-literal text such as `string` to the strings that start with the
+ * search in the true branch. When a literal member may or may not start with
+ * it (a non-literal search, or a position that isn't a whole-number literal)
+ * it doesn't narrow. It returns a plain `boolean`, as a type predicate can't
+ * also surface the literal `true`/`false`.
  * @param text the string to search.
  * @param search the string to search with.
  * @param position the index to start search at.
@@ -94,7 +111,27 @@ export type WhenStartsWith<
 export function startsWithGuard<
   T extends string,
   S extends string,
-  P extends number = 0,
->(text: T, search: S, position = 0 as P): text is WhenStartsWith<T, S, P> {
+  P extends number | undefined = 0,
+>(
+  text: T,
+  search: S &
+    Guard.Decided<
+      T extends unknown
+        ? Guard.Undecided<T, StartsWith<T, S, P>, _StartsWithPattern<S, P>>
+        : never
+    >,
+  ...position: [] | [position: P]
+): text is WhenStartsWith<T, S, P>
+/** The form of `startsWithGuard` that doesn't narrow. */
+export function startsWithGuard(
+  text: string,
+  search: string,
+  position?: number
+): boolean
+export function startsWithGuard(
+  text: string,
+  search: string,
+  position?: number
+) {
   return text.startsWith(search, position)
 }
