@@ -332,3 +332,40 @@ describe('String.prototype.trimStart', () => {
     type test = Expect<Equal<typeof result, typeof expected>>
   })
 })
+
+describe('String.prototype.slice with a number index', () => {
+  type Ten = 'abcdefghij'
+  type Text60 = `${Ten}${Ten}${Ten}${Ten}${Ten}${Ten}`
+  type Text300 = `${Text60}${Text60}${Text60}${Text60}${Text60}`
+  const index = 2 as number
+
+  test('test 1', () => {
+    const text = 'abcdefghij'.repeat(6) as Text60
+    const result = text.slice(index)
+    expect(result).toHaveLength(58)
+    type test = Expect<Equal<typeof result, string>>
+
+    const result2 = text.slice(index, index)
+    expect(result2).toEqual('')
+    type test2 = Expect<Equal<typeof result2, string>>
+
+    const result3 = text.slice(2, index)
+    expect(result3).toEqual('')
+    type test3 = Expect<Equal<typeof result3, string>>
+  })
+
+  test('test 2', () => {
+    const text = 'abcdefghij'.repeat(30) as Text300
+    const result = text.slice(index)
+    expect(result).toHaveLength(298)
+    type test = Expect<Equal<typeof result, string>>
+
+    const result2 = text.slice(index, index)
+    expect(result2).toEqual('')
+    type test2 = Expect<Equal<typeof result2, string>>
+
+    const result3 = text.slice(index, 4)
+    expect(result3).toEqual('cd')
+    type test3 = Expect<Equal<typeof result3, string>>
+  })
+})

@@ -3,6 +3,8 @@ import type { Math } from '../internal/math.js'
 
 /**
  * Slices a string from a startIndex to an endIndex.
+ * Negative indices count from the end and are clamped to the start of the string, for each member of a union.
+ * An index typed `number` rather than a literal gives `string`, however long the string.
  * T: The string to slice.
  * startIndex: The start index.
  * endIndex: The end index.
@@ -11,9 +13,21 @@ export type Slice<
   T extends string,
   startIndex extends number = 0,
   endIndex extends number | undefined = undefined,
-> = endIndex extends number
-  ? _Slice<T, startIndex, endIndex>
-  : _SliceStart<T, startIndex>
+> = T extends unknown
+  ? endIndex extends number
+    ? number extends startIndex | endIndex
+      ? string
+      : _Slice<T, _ClampIndex<T, startIndex>, _ClampIndex<T, endIndex>>
+    : number extends startIndex
+      ? string
+      : _SliceStart<T, _ClampIndex<T, startIndex>>
+  : never
+
+type _ClampIndex<T extends string, index extends number> = index extends unknown
+  ? IsStringLiteral<T> extends true
+    ? Math.GetPositiveIndex<T, index>
+    : index
+  : never
 
 /** Slice with startIndex and endIndex */
 type _Slice<
@@ -79,6 +93,8 @@ type _SliceStart<
  * @param end the end index.
  * @returns the sliced string in both type level and runtime.
  * @example slice('hello world', 6) // 'world'
+ * @example slice('hello world', -5) // 'world'
+ * @example slice('hello world', -20, 5) // 'hello'
  */
 export function slice<
   T extends string,

@@ -17,6 +17,49 @@ namespace TypeTests {
   type testTS3 = Expect<Equal<Slice<`abc${string}xyz`, 0, 3>, 'abc'>>
   type testTS4 = Expect<Equal<Slice<`${string}abcd`, 1, 3>, string>>
   type testTS5 = Expect<Equal<Slice<`abc${string}`, 1>, `bc${string}`>>
+  type testTS6 = Expect<Equal<Slice<`abc${string}`, -2>, string>>
+  type testTS7 = Expect<Equal<Slice<`abc${string}`, 0, -1>, string>>
+  type testTS8 = Expect<Equal<Slice<`${string}abc`, -2>, string>>
+
+  type testNL1 = Expect<Equal<Slice<string, -2>, string>>
+  type testNL2 = Expect<Equal<Slice<string, -3, -1>, string>>
+  type testNL3 = Expect<Equal<Slice<Uppercase<string>, -2>, string>>
+
+  type testNeg1 = Expect<Equal<Slice<'hello', -4>, 'ello'>>
+  type testNeg2 = Expect<Equal<Slice<'hello', -5>, 'hello'>>
+  type testNeg3 = Expect<Equal<Slice<'hello', -6>, 'hello'>>
+  type testNeg4 = Expect<Equal<Slice<'hello', -5, -4>, 'h'>>
+  type testNeg5 = Expect<Equal<Slice<'hello', 0, -9>, ''>>
+  type testNeg6 = Expect<Equal<Slice<'hello', 0, -5>, ''>>
+  type testNeg7 = Expect<Equal<Slice<'hello', 0, -4>, 'h'>>
+  type testNeg8 = Expect<Equal<Slice<'hello', -9, 2>, 'he'>>
+  type testNeg9 = Expect<Equal<Slice<'hello', -5, 5>, 'hello'>>
+  type testNeg10 = Expect<Equal<Slice<'hello', -10, -10>, ''>>
+  type testNeg11 = Expect<Equal<Slice<'', -1>, ''>>
+
+  type testU1 = Expect<Equal<Slice<'ab' | 'abc', -1>, 'b' | 'c'>>
+  type testU2 = Expect<Equal<Slice<'abcd' | 'xyz', -3, -1>, 'bc' | 'xy'>>
+  type testU3 = Expect<Equal<Slice<'ab' | 'abc', -2>, 'ab' | 'bc'>>
+  type testU4 = Expect<Equal<Slice<'ab' | 'abc', -3>, 'ab' | 'abc'>>
+  type testU5 = Expect<Equal<Slice<'ab' | 'abc', 0, -1>, 'a' | 'ab'>>
+  type testU6 = Expect<Equal<Slice<'ab' | 'abc', 0, -2>, '' | 'a'>>
+  type testU7 = Expect<Equal<Slice<'hello' | `x${string}`, -2>, string>>
+
+  type testI1 = Expect<Equal<Slice<'hello', 1 | 2>, 'ello' | 'llo'>>
+  type testI2 = Expect<Equal<Slice<'hello', -1 | -2>, 'o' | 'lo'>>
+  type testI3 = Expect<Equal<Slice<'hello', 0, -1 | -2>, 'hell' | 'hel'>>
+  type testI4 = Expect<Equal<Slice<'hello', -1 | 2>, 'o' | 'llo'>>
+  type testI5 = Expect<Equal<Slice<'hello', 1, -1 | 2>, 'ell' | 'e'>>
+  type testI6 = Expect<Equal<Slice<'ab' | 'abc', 1 | 2>, 'b' | '' | 'bc' | 'c'>>
+  type testI7 = Expect<Equal<Slice<'hello', -1 | -9>, 'o' | 'hello'>>
+  type testI8 = Expect<Equal<Slice<'hello', 0, -1 | -9>, 'hell' | ''>>
+  type testI9 = Expect<Equal<Slice<'hello', number>, string>>
+  type testI10 = Expect<Equal<Slice<'hello', number, -1>, string>>
+  type testI11 = Expect<Equal<Slice<'hello', -1, number>, string>>
+  type testI12 = Expect<
+    Equal<Slice<'hello', -9, 2 | undefined>, 'he' | 'hello'>
+  >
+  type testI13 = Expect<Equal<Slice<never, number>, never>>
 }
 
 describe('slice', () => {
@@ -61,5 +104,115 @@ describe('slice', () => {
     const result2 = slice(str, 9, 1)
     expect(result2).toEqual('')
     type test2 = Expect<Equal<typeof result2, ''>>
+  })
+
+  test('should clamp a negative startIndex at or past -length to 0', () => {
+    const result = slice('hello', -5)
+    expect(result).toEqual('hello')
+    type test = Expect<Equal<typeof result, 'hello'>>
+
+    const result2 = slice('hello', -6)
+    expect(result2).toEqual('hello')
+    type test2 = Expect<Equal<typeof result2, 'hello'>>
+
+    const result3 = slice('hello', -5, -4)
+    expect(result3).toEqual('h')
+    type test3 = Expect<Equal<typeof result3, 'h'>>
+  })
+
+  test('should clamp a negative endIndex at or past -length to 0', () => {
+    const result = slice('hello', 0, -9)
+    expect(result).toEqual('')
+    type test = Expect<Equal<typeof result, ''>>
+
+    const result2 = slice('hello', 0, -5)
+    expect(result2).toEqual('')
+    type test2 = Expect<Equal<typeof result2, ''>>
+  })
+
+  test('should clamp negative indices per member of a union', () => {
+    const values = ['ab', 'abc'] as const
+    const result = values.map((value) => slice(value, -3))
+    expect(result).toEqual(['ab', 'abc'])
+    type test = Expect<Equal<typeof result, ('ab' | 'abc')[]>>
+
+    const result2 = values.map((value) => slice(value, -2))
+    expect(result2).toEqual(['ab', 'bc'])
+    type test2 = Expect<Equal<typeof result2, ('ab' | 'bc')[]>>
+
+    const result3 = (['abcd', 'xyz'] as const).map((value) =>
+      slice(value, -3, -1)
+    )
+    expect(result3).toEqual(['bc', 'xy'])
+    type test3 = Expect<Equal<typeof result3, ('bc' | 'xy')[]>>
+  })
+})
+
+type Ten = 'abcdefghij'
+type Text60 = `${Ten}${Ten}${Ten}${Ten}${Ten}${Ten}`
+type Text300 = `${Text60}${Text60}${Text60}${Text60}${Text60}`
+
+namespace NumberIndexTests {
+  type test1 = Expect<Equal<Slice<Text60, number>, string>>
+  type test2 = Expect<Equal<Slice<Text60, number, number>, string>>
+  type test3 = Expect<Equal<Slice<Text60, 2, number>, string>>
+  type test4 = Expect<Equal<Slice<Text60, number, 2>, string>>
+  type test5 = Expect<Equal<Slice<Text60, -2, number>, string>>
+  type test6 = Expect<Equal<Slice<Text60 | 'abc', number>, string>>
+
+  type test7 = Expect<Equal<Slice<Text300, number>, string>>
+  type test8 = Expect<Equal<Slice<Text300, number, number>, string>>
+  type test9 = Expect<Equal<Slice<Text300, 2, number>, string>>
+  type test10 = Expect<Equal<Slice<Text300, number, 2>, string>>
+  type test11 = Expect<Equal<Slice<Text300, -2, number>, string>>
+  type test12 = Expect<Equal<Slice<Text300 | Text60, number>, string>>
+}
+
+describe('slice with a non-literal number index', () => {
+  const index = 2 as number
+
+  test('should return a string for a long literal text', () => {
+    const text = 'abcdefghij'.repeat(6) as Text60
+    const result = slice(text, index)
+    expect(result).toHaveLength(58)
+    type test = Expect<Equal<typeof result, string>>
+
+    const result2 = slice(text, index, index)
+    expect(result2).toEqual('')
+    type test2 = Expect<Equal<typeof result2, string>>
+
+    const result3 = slice(text, 2, index)
+    expect(result3).toEqual('')
+    type test3 = Expect<Equal<typeof result3, string>>
+
+    const result4 = slice(text, index, 4)
+    expect(result4).toEqual('cd')
+    type test4 = Expect<Equal<typeof result4, string>>
+  })
+
+  test('should return a string for a much longer literal text', () => {
+    const text = 'abcdefghij'.repeat(30) as Text300
+    const result = slice(text, index)
+    expect(result).toHaveLength(298)
+    type test = Expect<Equal<typeof result, string>>
+
+    const result2 = slice(text, index, index)
+    expect(result2).toEqual('')
+    type test2 = Expect<Equal<typeof result2, string>>
+
+    const result3 = slice(text, 2, index)
+    expect(result3).toEqual('')
+    type test3 = Expect<Equal<typeof result3, string>>
+
+    const result4 = slice(text, index, 4)
+    expect(result4).toEqual('cd')
+    type test4 = Expect<Equal<typeof result4, string>>
+  })
+
+  test('should return a string for a union of long literal texts', () => {
+    const text = 'abcdefghij'.repeat(30) as Text60 | Text300
+    const result = slice(text, index)
+    expect(result).toHaveLength(298)
+    type test = Expect<Equal<typeof result, string>>
   })
 })
