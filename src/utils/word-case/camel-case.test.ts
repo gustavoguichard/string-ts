@@ -14,6 +14,7 @@ namespace TypeTransforms {
       | 'dontDistributeUnions'
     >
   >
+  type test2 = Expect<Equal<CamelCase<'my constructor'>, 'myConstructor'>>
 }
 
 describe('camelCase', () => {
@@ -26,6 +27,12 @@ describe('camelCase', () => {
   test('with various separators', () => {
     const result = camelCase(SEPARATORS_TEXT)
     const expected = 'oneTwoThreeFourFiveSixSevenEightNineTen'
+    expect(result).toEqual(expected)
+    type test = Expect<Equal<typeof result, typeof expected>>
+  })
+  test('with words named like Object.prototype members', () => {
+    const result = camelCase('my constructor')
+    const expected = 'myConstructor'
     expect(result).toEqual(expected)
     type test = Expect<Equal<typeof result, typeof expected>>
   })

@@ -40,6 +40,19 @@ TypeScript yields the best static analysis when types are highly specific.
 Literals are more specific than type `string`.
 This library preserves literals (and unions of literals) after transformations, unlike most existing utility libraries (and built-in string methods.)
 
+Only literals and unions of literals count as literals.
+`string`, templates such as `` `id-${string}` `` or `` `id-${any}` ``, branded strings or literals such as `string & { __brand: 'UserId' }` or `'abc' & { __brand: 'UserId' }`, and unions that mix these with literals do not, so for them `length`, for example, gives `number`:
+
+```ts
+import { length } from 'string-ts'
+
+type UserId = string & { __brand: 'UserId' }
+
+const id = 'abc' as UserId
+const result = length(id)
+//    ^ number
+```
+
 [I still don't get the purpose of this library 🤔](#%EF%B8%8F-interview)
 
 ### In-depth example

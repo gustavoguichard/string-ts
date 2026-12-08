@@ -40,17 +40,45 @@ type All<Arr extends boolean[]> =
     : false // Array/Tuple contains `boolean` type
 
 /**
- * Returns true if string input type is a literal
+ * Returns true if string input type is a literal or a union of literals.
+ * Returns false for `string`, for `Uppercase<string>` and the other string
+ * mappings, for templates with a `${string}`, `${number}` or `${bigint}` hole,
+ * for templates with an `${any}` hole (e.g. `` `a${any}` ``), for branded
+ * strings and branded literals (e.g. `string & { __brand: 'id' }` or
+ * `'a' & { __brand: 'id' }`), and for any union that mixes one of those with
+ * literals.
  */
 type IsStringLiteral<T extends string> = [T] extends [string]
   ? [string] extends [T]
     ? false
     : Uppercase<T> extends Uppercase<Lowercase<T>>
       ? Lowercase<T> extends Lowercase<Uppercase<T>>
-        ? true
+        ? [_IsLiteralMember<T>] extends [true]
+          ? true
+          : false
         : false
       : false
   : false
+
+/**
+ * Checks each member of a string union on its own: true for a member that
+ * becomes a required property as the key of a mapped type (a string literal),
+ * false for a member that becomes an index signature instead (a template with
+ * an `${any}` hole, or a branded string) or no property at all (a branded
+ * literal). The checks before it in `IsStringLiteral` already reject branded
+ * strings and branded literals on TypeScript 5.1 and later; this one rejects
+ * them on 5.0 too.
+ *
+ * An empty object is assignable to the mapped type only when the mapped type
+ * has no required property. The property is typed `never` so that the members
+ * every object inherits from `Object`, such as `constructor` or `toString`,
+ * cannot stand in for it.
+ */
+type _IsLiteralMember<T extends string> = T extends unknown
+  ? Record<never, never> extends { [key in T]: never }
+    ? false
+    : true
+  : never
 
 type IsStringLiteralArray<Arr extends string[] | readonly string[]> =
   IsStringLiteral<Arr[number]> extends true ? true : false
