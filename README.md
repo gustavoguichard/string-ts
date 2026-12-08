@@ -360,7 +360,11 @@ const result = replace(str, '-', ' ')
 //    ^ 'hello world-'
 const looselyTypedResult = replace(str, /-/, ' ')
 //    ^ string
+const withPattern = replace(str, '-', '[$&]')
+//    ^ 'hello[-]world-'
 ```
+
+The `$$`, `$&`, `` $` `` and `$'` replacement patterns are interpreted at the type level, just like the native method does with a string lookup.
 
 ### replaceAll
 
@@ -378,7 +382,11 @@ const result = replaceAll(str, '-', ' ')
 //    ^ 'hello world '
 const looselyTypedResult = replaceAll(str, /-/g, ' ')
 //    ^ string
+const withPattern = replaceAll(str, '-', '[$&]')
+//    ^ 'hello[-]world[-]'
 ```
+
+The `$$`, `$&`, `` $` `` and `$'` replacement patterns are interpreted at the type level, just like the native method does with a string lookup.
 
 ### slice
 

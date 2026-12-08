@@ -1,4 +1,21 @@
 import type { IsStringLiteral } from '../internal/literals.js'
+import type { ApplyReplacementPatterns } from '../internal/replacement.js'
+
+type ReplaceAllLiteral<
+  sentence extends string,
+  lookup extends string,
+  replacement extends string,
+  before extends string = '',
+  result extends string = '',
+> = sentence extends `${infer rest}${lookup}${infer rest2}`
+  ? ReplaceAllLiteral<
+      rest2,
+      lookup,
+      replacement,
+      `${before}${rest}${lookup}`,
+      `${result}${rest}${ApplyReplacementPatterns<replacement, lookup, `${before}${rest}`, rest2>}`
+    >
+  : `${result}${sentence}`
 
 /**
  * Replaces all the occurrences of a string with another string.
@@ -12,9 +29,9 @@ export type ReplaceAll<
   replacement extends string = '',
 > = lookup extends string
   ? IsStringLiteral<lookup | sentence | replacement> extends true
-    ? sentence extends `${infer rest}${lookup}${infer rest2}`
-      ? `${rest}${replacement}${ReplaceAll<rest2, lookup, replacement>}`
-      : sentence
+    ? replacement extends string
+      ? ReplaceAllLiteral<sentence, lookup, replacement>
+      : never
     : string
   : string // Regex used, can't preserve literal
 
