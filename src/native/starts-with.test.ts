@@ -63,6 +63,22 @@ namespace PositionTypeTests {
   type test40 = Expect<Equal<StartsWith<`abc${string}`, 'x', 3 | 3.5>, boolean>>
 }
 
+namespace EmptySearchTypeTests {
+  type test1 = Expect<Equal<StartsWith<'abc', '', number>, true>>
+  type test2 = Expect<Equal<StartsWith<'', '', number>, true>>
+  type test3 = Expect<Equal<StartsWith<'ab' | 'abc', '', number>, true>>
+  type test4 = Expect<Equal<StartsWith<string, '', number>, true>>
+  type test5 = Expect<Equal<StartsWith<`a${string}`, '', number>, true>>
+  type test6 = Expect<Equal<StartsWith<'abc', '' | 'a', number>, boolean>>
+  type test7 = Expect<Equal<StartsWith<'abc', string, number>, boolean>>
+  type test8 = Expect<
+    Equal<WhenStartsWith<'abc' | 'xyz', '', number>, 'abc' | 'xyz'>
+  >
+  type test9 = Expect<Equal<StartsWith<'abc', any>, boolean>>
+  type test10 = Expect<Equal<StartsWith<'abc', any, number>, boolean>>
+  type test11 = Expect<Equal<StartsWith<'abc', any, 1>, boolean>>
+}
+
 namespace FallbackTypeTests {
   type test1 = Expect<
     Equal<
@@ -221,6 +237,30 @@ describe('startsWith', () => {
     })
   })
 
+  describe('with an empty search', () => {
+    test('should return true whatever the position is', () => {
+      for (const position of [-1, 0, 1.5, 3, 1e21, Number.NaN]) {
+        expect(text.startsWith('', position)).toEqual(true)
+      }
+      const position = 1.5 as number
+      const result = startsWith(text, '', position)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, true>>
+      const maybe = startsWith(text, '', undefined as number | undefined)
+      expect(maybe).toEqual(true)
+      type test2 = Expect<Equal<typeof maybe, true>>
+    })
+    test('should return a boolean for an any search', () => {
+      const search: any = 'b'
+      const result = startsWith(text, search, 1.5 as number)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, boolean>>
+      const unset = startsWith(text, search)
+      expect(unset).toEqual(false)
+      type test2 = Expect<Equal<typeof unset, boolean>>
+    })
+  })
+
   describe('when called indirectly', () => {
     test('should accept two arguments as its parameters', () => {
       const args: Parameters<typeof startsWith> = ['abc', 'b']
@@ -330,6 +370,57 @@ describe('startsWithGuard', () => {
         expect(value).toBe('abc')
       } else {
         throw new Error('expected abc to start with b at 1.5')
+      }
+    })
+    test('narrows to the plain union with a generic search', () => {
+      const pick = <S extends string>(value: 'abc' | 'xyz', search: S) => {
+        if (startsWithGuard(value, search)) {
+          switch (value) {
+            case 'abc':
+              return 1
+            case 'xyz':
+              return 2
+            default: {
+              const unreachable: never = value
+              return unreachable
+            }
+          }
+        }
+        return 0
+      }
+      const pickAt = <S extends string>(
+        value: 'abc' | 'xyz',
+        search: S,
+        position: number
+      ) => {
+        if (startsWithGuard(value, search, position)) {
+          switch (value) {
+            case 'abc':
+              return 1
+            case 'xyz':
+              return 2
+            default: {
+              const unreachable: never = value
+              return unreachable
+            }
+          }
+        }
+        return 0
+      }
+      expect(pick('abc', 'a')).toBe(1)
+      expect(pick('xyz', 'a')).toBe(0)
+      expect(pickAt('abc', 'b', 1)).toBe(1)
+      expect(pickAt('xyz', 'b', 1)).toBe(0)
+    })
+    test('keeps every member for an empty search with a number position', () => {
+      const value = 'abc' as 'abc' | 'xyz'
+      const position = 3 as number
+      if (startsWithGuard(value, '', position)) {
+        type test = Expect<Equal<typeof value, 'abc' | 'xyz'>>
+        expect(value.startsWith('', position)).toBe(true)
+      } else {
+        type test = Expect<Equal<typeof value, never>>
+        throw new Error('expected an empty search to match')
       }
     })
     test('keeps the members a missing position can match', () => {

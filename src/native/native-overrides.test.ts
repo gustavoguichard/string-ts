@@ -301,6 +301,20 @@ describe('String.prototype.startsWith', () => {
     expect(result).toEqual(true)
     type test = Expect<Equal<typeof result, boolean>>
   })
+
+  test('test 13', () => {
+    const result = 'abc'.startsWith('', 1.5 as number)
+    const expected = true
+    expect(result).toEqual(expected)
+    type test = Expect<Equal<typeof result, typeof expected>>
+  })
+
+  test('test 14', () => {
+    const result = 'abc'.startsWith('', undefined as number | undefined)
+    const expected = true
+    expect(result).toEqual(expected)
+    type test = Expect<Equal<typeof result, typeof expected>>
+  })
 })
 
 describe('String.prototype.toLowerCase', () => {

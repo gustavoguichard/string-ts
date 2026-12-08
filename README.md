@@ -421,6 +421,7 @@ const result = split(str, '-')
 
 This function is a strongly-typed counterpart of `String.prototype.startsWith`.
 Like the native method, a negative position is clamped to `0` and a non-integer position is truncated toward zero.
+An empty search string always matches, so `startsWith('abc', '', position)` is `true` even when `position` is a `number`.
 
 ```ts
 import { startsWith } from 'string-ts'
