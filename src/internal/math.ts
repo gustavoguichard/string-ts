@@ -35,6 +35,12 @@ namespace Math {
           : number
       : number
     : never
+
+  export type Position<P extends number> = P extends unknown
+    ? `${P}` extends `-${bigint}`
+      ? 0
+      : Index<P>
+    : never
 }
 
 export type { Math }

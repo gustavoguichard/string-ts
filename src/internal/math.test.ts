@@ -30,6 +30,10 @@ namespace MathTest {
   type testIndex4 = Expect<Equal<Math.Index<1.5>, number>>
   type testIndex5 = Expect<Equal<Math.Index<1e21>, number>>
   type testIndex6 = Expect<Equal<Math.Index<number & { __brand: 'x' }>, number>>
+
+  type testPosition1 = Expect<Equal<Math.Position<-1000 | 2>, 0 | 2>>
+  type testPosition2 = Expect<Equal<Math.Position<-0.5>, number>>
+  type testPosition3 = Expect<Equal<Math.Position<1000>, number>>
 }
 
 test('dummy test', () => expect(true).toBe(true))

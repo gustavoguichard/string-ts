@@ -1,39 +1,57 @@
+import type { IsStringLiteral } from '../internal/literals.js'
 import type { Math } from '../internal/math.js'
 import type { Slice } from './slice.js'
 
 /**
- * Checks if a string includes another string.
+ * Checks if a string includes another string, for each member of a union of
+ * texts, searches or positions. It is exact for an omitted or whole-number
+ * literal position (a negative one counts as 0) and `boolean` for any other
+ * position, such as `number` or `1.5`, unless the search is empty.
  * T: The string to check.
  * S: The string to check against.
  * P: The position to start the search.
+ * @example
+ * Includes<'abc', 'b', 1> // true
+ * Includes<'abc', 'a' | 'x'> // boolean
+ * Includes<'abc', 'b', number> // boolean
  */
 export type Includes<
   T extends string,
   S extends string,
-  P extends number = 0,
-> = string extends T | S
-  ? boolean
-  : Math.IsNegative<P> extends false
-    ? P extends 0
-      ? T extends `${string}${S}${string}`
-        ? true
-        : false
-      : Includes<Slice<T, P>, S, 0> // P is >0, slice
-    : Includes<T, S, 0> // P is negative, ignore it
+  P extends number | undefined = 0,
+> = P extends 0 | undefined
+  ? _Includes<T, S>
+  : Math.Position<P & number> extends infer I extends number
+    ? I extends 0
+      ? _Includes<T, S>
+      : _Includes<Slice<T, I>, S>
+    : never
+
+type _Includes<T extends string, S extends string> = S extends unknown
+  ? IsStringLiteral<S> extends true
+    ? T extends `${string}${S}${string}`
+      ? true
+      : IsStringLiteral<T> extends true
+        ? false
+        : boolean
+    : boolean
+  : never
 
 /**
  * A strongly-typed version of `String.prototype.includes`.
  * @param text the string to search
  * @param search the string to search with
- * @param position the index to start search at
+ * @param position the index to start search at. The result is exact for a
+ * whole-number literal and `boolean` for any other position.
  * @returns boolean, whether or not the text contains the search string.
  * @example includes('abcde', 'bcd') // true
+ * @example includes('abcde', 'bcd', 2) // false
  */
 export function includes<
   T extends string,
   S extends string,
-  P extends number = 0,
->(text: T, search: S, position = 0 as P) {
+  P extends number | undefined = 0,
+>(text: T, search: S, ...[position]: [] | [position: P]) {
   return text.includes(search, position) as Includes<T, S, P>
 }
 

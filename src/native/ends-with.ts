@@ -1,65 +1,42 @@
-import type {
-  All,
-  IsNumberLiteral,
-  IsStringLiteral,
-} from '../internal/literals.js'
 import type { Math } from '../internal/math.js'
 import type { Reverse } from '../utils/reverse.js'
-import type { Length } from './length.js'
 import type { Slice } from './slice.js'
 import type { StartsWith } from './starts-with.js'
 
 /**
- * Checks if a string ends with another string.
- * A negative position is clamped to 0, like the native method, so only an
- * empty search string can match: the result is `true` for `''` and `false`
- * for any other search string, whatever the text is. When a position is
- * given, each member of a union of texts is checked against its own length.
+ * Checks if a string ends with another string, for each member of a union of
+ * texts, searches or positions, each text against its own length when the
+ * position is omitted. It is exact for an omitted or whole-number literal
+ * position and `boolean` for any other position, such as `number` or `1.5`,
+ * unless the search is empty. A negative position counts as 0, like the
+ * native method, so only an empty search string matches.
  * T: The string to check.
  * S: The string to check against.
  * P: The position the search should end.
  * @example
- * EndsWith<'abc', '', -1> // true
+ * EndsWith<'abc', 'b', 2> // true
  * EndsWith<'abc', 'a', -1> // false
+ * EndsWith<'abc', 'c', number> // boolean
  */
 export type EndsWith<
   T extends string,
   S extends string,
   P extends number | undefined = undefined,
 > = P extends number
-  ? T extends unknown
-    ? _EndsWith<T, S, P>
+  ? Math.Position<P> extends infer I extends number
+    ? number extends I
+      ? StartsWith<string, S>
+      : StartsWith<Reverse<Slice<T, 0, I>>, Reverse<S>>
     : never
-  : _EndsWithNoPosition<T, S>
-
-type _EndsWith<T extends string, S extends string, P extends number> = All<
-  [IsStringLiteral<S>, IsNumberLiteral<P>]
-> extends true
-  ? Math.IsNegative<P> extends false
-    ? P extends Length<T>
-      ? IsStringLiteral<T> extends true
-        ? S extends Slice<T, Math.Subtract<Length<T>, Length<S>>, Length<T>>
-          ? true
-          : false
-        : _EndsWithNoPosition<Slice<T, 0, P>, S> // Eg: EndsWith<`abc${string}xyz`, 'c', 3>
-      : _EndsWithNoPosition<Slice<T, 0, P>, S> // P !== T.length, slice
-    : S extends ''
-      ? true
-      : false
-  : boolean
-
-/** Overload of EndsWith without P */
-type _EndsWithNoPosition<T extends string, S extends string> = StartsWith<
-  Reverse<T>,
-  Reverse<S>
->
+  : StartsWith<Reverse<T>, Reverse<S>>
 
 /**
  * A strongly-typed version of `String.prototype.endsWith`.
  * @param text the string to search.
  * @param search the string to search with.
  * @param position the index the search should end at. A negative position is
- * clamped to 0, so only an empty search string matches.
+ * clamped to 0, so only an empty search string matches. The result is exact
+ * for a whole-number literal and `boolean` for any other position.
  * @returns boolean, whether or not the text string ends with the search string.
  * @example endsWith('abc', 'c') // true
  * @example endsWith('abc', '', -1) // true
@@ -67,8 +44,8 @@ type _EndsWithNoPosition<T extends string, S extends string> = StartsWith<
 export function endsWith<
   T extends string,
   S extends string,
-  P extends number = Length<T>,
->(text: T, search: S, position = text.length as P) {
+  P extends number | undefined = undefined,
+>(text: T, search: S, ...[position]: [] | [position: P]) {
   return text.endsWith(search, position) as EndsWith<T, S, P>
 }
 

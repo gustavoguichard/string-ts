@@ -38,6 +38,26 @@ namespace TypeTests {
   type testUnion5 = Expect<Equal<EndsWith<'abab' | 'b', 'b', 1>, boolean>>
   type testUnion6 = Expect<Equal<EndsWith<'ab' | 'abc', 'b', 2>, true>>
   type testUnion7 = Expect<Equal<EndsWith<'ab' | 'aba', 'a', -1>, false>>
+  type testUnion8 = Expect<Equal<EndsWith<'abc', 'c' | 'x'>, boolean>>
+  type testUnion9 = Expect<Equal<EndsWith<'abc', 'c' | 'bc'>, true>>
+}
+
+namespace PositionTypeTests {
+  type test1 = Expect<Equal<EndsWith<'abc', 'a', -1000>, false>>
+  type test2 = Expect<Equal<EndsWith<'abc', 'c', 100>, true>>
+  type test3 = Expect<Equal<EndsWith<'abc', 'a', 0>, false>>
+  type test4 = Expect<Equal<EndsWith<'abc', 'b', 2 | 3>, boolean>>
+  type test5 = Expect<Equal<EndsWith<'abc', 'b', 2 | undefined>, boolean>>
+  type test6 = Expect<Equal<EndsWith<'abc', 'c', 5 | undefined>, true>>
+  type test7 = Expect<Equal<EndsWith<'abc', 'c', -1 | 3>, boolean>>
+  type test8 = Expect<Equal<EndsWith<'abc', 'c', number>, boolean>>
+  type test9 = Expect<Equal<EndsWith<'abc', 'a', 1.5>, boolean>>
+  type test10 = Expect<Equal<EndsWith<'abc', 'c', 1e21>, boolean>>
+  type test11 = Expect<Equal<EndsWith<'abc', 'c', 1000>, boolean>>
+  type test12 = Expect<
+    Equal<EndsWith<'abc', 'c', number & { __brand: 'x' }>, boolean>
+  >
+  type test13 = Expect<Equal<EndsWith<'abc', '', number>, true>>
 }
 
 describe('endsWith', () => {
@@ -108,6 +128,25 @@ describe('endsWith', () => {
       const long = endsWith('abc' as 'ab' | 'abc', 'b')
       expect(long).toEqual(false)
       type test2 = Expect<Equal<typeof long, boolean>>
+    })
+  })
+
+  describe('with a position that is not a whole-number literal', () => {
+    test('should check both cases when the position may be undefined', () => {
+      const result = endsWith(text, 'b', 2 as 2 | undefined)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, boolean>>
+    })
+    test('should return boolean for a position typed number', () => {
+      const position: number = 2
+      const result = endsWith(text, 'b', position)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, boolean>>
+    })
+    test('should return boolean for a fractional position', () => {
+      const result = endsWith(text, 'b', 2.5)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, boolean>>
     })
   })
 })

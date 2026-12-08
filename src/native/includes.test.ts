@@ -13,6 +13,42 @@ namespace TypeTests {
   type test5 = Expect<Equal<Includes<'abcde' | 'xbcdy', 'bcd'>, true>>
 }
 
+namespace PerMemberTypeTests {
+  type test1 = Expect<Equal<Includes<'abc', 'a' | 'x'>, boolean>>
+  type test2 = Expect<Equal<Includes<'abc', 'a' | 'b'>, true>>
+  type test3 = Expect<Equal<Includes<'abc', 'x' | 'y'>, false>>
+  type test4 = Expect<Equal<Includes<'abc' | 'xbc', 'b', 1>, true>>
+  type test5 = Expect<Equal<Includes<'abc' | 'bca', 'a', 1>, boolean>>
+  type test6 = Expect<Equal<Includes<'abc' | 'xyz', 'a' | 'x'>, boolean>>
+}
+
+namespace PositionTypeTests {
+  type test1 = Expect<Equal<Includes<'abc', 'a', -1000>, true>>
+  type test2 = Expect<Equal<Includes<'abc', '', 10>, true>>
+  type test3 = Expect<Equal<Includes<'abc', 'c', 100>, false>>
+  type test4 = Expect<Equal<Includes<'abc', 'a', -1 | 2>, boolean>>
+  type test5 = Expect<Equal<Includes<'abc', 'c', 0 | 2>, true>>
+  type test6 = Expect<Equal<Includes<'abc', 'a', 1 | undefined>, boolean>>
+  type test7 = Expect<Equal<Includes<'abc', 'c', 1 | undefined>, true>>
+  type test8 = Expect<Equal<Includes<'abc', 'a', undefined>, true>>
+  type test9 = Expect<Equal<Includes<'abc', 'a', number>, boolean>>
+  type test10 = Expect<Equal<Includes<'abc', 'b', 1.5>, boolean>>
+  type test11 = Expect<Equal<Includes<'abc', 'a', 1e21>, boolean>>
+  type test12 = Expect<Equal<Includes<'abc', 'a', 1000>, boolean>>
+  type test13 = Expect<
+    Equal<Includes<'abc', 'a', number & { __brand: 'x' }>, boolean>
+  >
+  type test14 = Expect<Equal<Includes<'abc', '', number>, true>>
+}
+
+namespace NonLiteralTypeTests {
+  type test1 = Expect<Equal<Includes<`a${string}`, 'b'>, boolean>>
+  type test2 = Expect<Equal<Includes<`a${string}`, 'a'>, true>>
+  type test3 = Expect<Equal<Includes<Uppercase<string>, 'A'>, boolean>>
+  type test4 = Expect<Equal<Includes<string, ''>, true>>
+  type test5 = Expect<Equal<Includes<'abc', `a${string}`>, boolean>>
+}
+
 describe('includes', () => {
   const text = 'abcde'
 
@@ -57,6 +93,33 @@ describe('includes', () => {
       const result = includes(text, 'c', 10)
       expect(result).toEqual(false)
       type test = Expect<Equal<typeof result, false>>
+    })
+  })
+
+  describe('with a position that is not a whole-number literal', () => {
+    test('should check both cases when the position may be undefined', () => {
+      const result = includes(text, 'a', undefined as 1 | undefined)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, boolean>>
+    })
+    test('should return boolean for a position typed number', () => {
+      const position: number = 1
+      const result = includes(text, 'b', position)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, boolean>>
+    })
+    test('should return boolean for a fractional position', () => {
+      const result = includes(text, 'b', 1.5)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, boolean>>
+    })
+  })
+
+  describe('with a union of searches', () => {
+    test('should check each search on its own', () => {
+      const result = includes(text, 'a' as 'a' | 'x')
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, boolean>>
     })
   })
 })
