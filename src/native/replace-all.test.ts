@@ -183,36 +183,6 @@ describe('replaceAll', () => {
   })
 })
 
-describe('replaceAll with an empty lookup', () => {
-  test('inserts the replacement around every character like the native method', () => {
-    const result = replaceAll('abc', '', '-')
-    expect(result).toEqual('-a-b-c-')
-    type test1 = Expect<Equal<typeof result, '-a-b-c-'>>
-
-    const empty = replaceAll('', '', '-')
-    expect(empty).toEqual('-')
-    type test2 = Expect<Equal<typeof empty, '-'>>
-  })
-
-  test('interprets the $ replacement patterns for each empty match', () => {
-    const before = replaceAll('abc', '', '$`|')
-    expect(before).toEqual('|aa|bab|cabc|')
-    type test1 = Expect<Equal<typeof before, '|aa|bab|cabc|'>>
-
-    const all = replaceAll('ab', '', "<$`|$&|$'|$$>")
-    expect(all).toEqual('<||ab|$>a<a||b|$>b<ab|||$>')
-    type test2 = Expect<Equal<typeof all, '<||ab|$>a<a||b|$>b<ab|||$>'>>
-  })
-
-  test('keeps the empty lookup as a member of a union', () => {
-    const lookup = '' as '' | 'b'
-    const result = replaceAll('ab', lookup, '-')
-    expect(result).toEqual('-a-b-')
-    expect(replaceAll('ab', 'b', '-')).toEqual('a-')
-    type test = Expect<Equal<typeof result, '-a-b-' | 'a-'>>
-  })
-})
-
 describe('replaceAll polyfill', () => {
   const replaceAllPlaceholder = String.prototype.replaceAll
 
@@ -242,5 +212,35 @@ describe('replaceAll polyfill', () => {
     expect(replaceAll('a-b-c', '-', '$1|$<n>|$x|$')).toEqual(
       'a$1|$<n>|$x|$b$1|$<n>|$x|$c'
     )
+  })
+})
+
+describe('replaceAll with an empty lookup', () => {
+  test('inserts the replacement around every character like the native method', () => {
+    const result = replaceAll('abc', '', '-')
+    expect(result).toEqual('-a-b-c-')
+    type test1 = Expect<Equal<typeof result, '-a-b-c-'>>
+
+    const empty = replaceAll('', '', '-')
+    expect(empty).toEqual('-')
+    type test2 = Expect<Equal<typeof empty, '-'>>
+  })
+
+  test('interprets the $ replacement patterns for each empty match', () => {
+    const before = replaceAll('abc', '', '$`|')
+    expect(before).toEqual('|aa|bab|cabc|')
+    type test1 = Expect<Equal<typeof before, '|aa|bab|cabc|'>>
+
+    const all = replaceAll('ab', '', "<$`|$&|$'|$$>")
+    expect(all).toEqual('<||ab|$>a<a||b|$>b<ab|||$>')
+    type test2 = Expect<Equal<typeof all, '<||ab|$>a<a||b|$>b<ab|||$>'>>
+  })
+
+  test('keeps the empty lookup as a member of a union', () => {
+    const lookup = '' as '' | 'b'
+    const result = replaceAll('ab', lookup, '-')
+    expect(result).toEqual('-a-b-')
+    expect(replaceAll('ab', 'b', '-')).toEqual('a-')
+    type test = Expect<Equal<typeof result, '-a-b-' | 'a-'>>
   })
 })
