@@ -23,13 +23,13 @@ export type EndsWith<
   T extends string,
   S extends string,
   P extends number | undefined = undefined,
-> = P extends number
-  ? Math.Position<P> extends infer I extends number
+> = P extends undefined
+  ? StartsWith<Reverse<T>, Reverse<S>>
+  : Math.Position<P & number> extends infer I extends number
     ? number extends I
       ? StartsWith<string, S>
       : StartsWith<Reverse<Slice<T, 0, I>>, Reverse<S>>
     : never
-  : StartsWith<Reverse<T>, Reverse<S>>
 
 /**
  * A strongly-typed version of `String.prototype.endsWith`.
@@ -58,9 +58,9 @@ export function endsWith(text: string, search: string, position?: number) {
 }
 
 /**
- * The type `endsWithGuard` narrows its text to: the members for which
- * `EndsWith` isn't `false`. A member whose result isn't known, such as
- * `string`, is kept as it is.
+ * The members of a union of texts for which `EndsWith` isn't `false`. It is the
+ * type `endsWithGuard` gives its text in the if branch, when it narrows. A member
+ * whose result isn't known, such as `string`, is kept as it is.
  * T: The union to filter.
  * S: The string to search for.
  * P: The position the search should end.
