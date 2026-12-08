@@ -414,7 +414,7 @@ const result4 = slice(str, -20, 5)
 //    ^ 'hello'
 ```
 
-Negative indices count from the end of the string. As in the native method, an index past the start is clamped to the start.
+Negative indices count from the end of the string. As in the native method, an index past the start is clamped to the start. An index typed `number` rather than a literal gives `string`, however long the string.
 
 Indices behave as in the native method: they can be of any size, and non-integers are truncated toward zero.
 

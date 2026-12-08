@@ -7,6 +7,7 @@ import type { Math } from '../internal/math.js'
  * Indices behave as in the runtime: they can be of any size, and non-integers are truncated toward zero.
  * Slice<'abc', 1000> is '', Slice<'abc', -1000> is 'abc', Slice<'abc', 1, 5000> is 'bc',
  * Slice<'abcde', 1.5> is 'bcde', Slice<'abcde', -1.5> is 'e'.
+ * An index typed `number` rather than a literal gives `string`, however long the string.
  * For a template literal type, the literal characters from the start index up to the first non-literal hole are kept.
  * A slice that takes any part of a hole is never a guessed literal: without an end index, a slice that starts before
  * the hole keeps it as a template; otherwise the result is non-literal, usually `string`.
@@ -25,8 +26,14 @@ export type Slice<
   : T extends unknown
     ? startIndex extends unknown
       ? endIndex extends number
-        ? _Slice<T, _ClampIndex<T, startIndex>, _ClampIndex<T, endIndex>>
-        : _SliceStart<T, _ClampIndex<T, startIndex>>
+        ? number extends
+            | Math.NormalizeIndex<startIndex>
+            | Math.NormalizeIndex<endIndex>
+          ? string
+          : _Slice<T, _ClampIndex<T, startIndex>, _ClampIndex<T, endIndex>>
+        : number extends Math.NormalizeIndex<startIndex>
+          ? string
+          : _SliceStart<T, _ClampIndex<T, startIndex>>
       : never
     : never
 
