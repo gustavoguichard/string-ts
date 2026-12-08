@@ -82,6 +82,9 @@ namespace NormalizeIndexTest {
   type testBrandedUnion = Expect<
     Equal<Math.NormalizeIndex<(number & { __brand: 'i' }) | 1.5>, number | 1>
   >
+  type testOptionalBrand = Expect<
+    Equal<Math.NormalizeIndex<number & { __brand?: 'i' }>, number>
+  >
 }
 
 namespace NormalizePositionTest {

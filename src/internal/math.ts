@@ -42,7 +42,7 @@ namespace Math {
    * exponent form, becomes `Infinity` or `-Infinity` (the types `1e999` and `-1e999`):
    * past the end of any string in either direction.
    * Each member of a union is converted on its own; a non-literal `number`, or a branded one such as
-   * `number & { __brand: 'Index' }`, becomes `number`.
+   * `number & { __brand: 'Index' }` or `number & { __brand?: 'Index' }`, becomes `number`.
    * A member of a numeric enum is converted from its value, so with `enum E { Zero, One }`,
    * NormalizeIndex<E.One> is 1 and NormalizeIndex<E> is 0 | 1; a non-literal enum member,
    * such as `A = 'abc'.length`, becomes `number`.
@@ -51,10 +51,10 @@ namespace Math {
    * N: The number to convert.
    */
   export type NormalizeIndex<N extends number> = N extends unknown
-    ? number extends N
-      ? _NormalizeEnumMember<N>
-      : N extends object
-        ? number
+    ? N extends object
+      ? number
+      : number extends N
+        ? _NormalizeEnumMember<N>
         : `${N}` extends `${string}e-${string}`
           ? 0
           : `${N}` extends `-${string}e+${string}`

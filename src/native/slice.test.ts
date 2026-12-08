@@ -156,6 +156,11 @@ namespace BrandedIndexTests {
   type testLong6 = Expect<Equal<Slice<Text300, Index>, string>>
   type testLong7 = Expect<Equal<Slice<Text300, -2, Index>, string>>
   type testLong8 = Expect<Equal<Slice<Text300 | Text60, Index>, string>>
+
+  type OptionalBrand = number & { __brand?: 'i' }
+  type testOptional1 = Expect<Equal<Slice<'abc', OptionalBrand>, string>>
+  type testOptional2 = Expect<Equal<Slice<'abc', 1, OptionalBrand>, string>>
+  type testOptional3 = Expect<Equal<Slice<'abc', OptionalBrand, -1>, string>>
 }
 
 enum Offset {
@@ -314,6 +319,17 @@ describe('slice', () => {
 
   test('should not guess a literal for a branded number index', () => {
     const index = 1 as number & { __brand: 'i' }
+    const result = slice('abc', index)
+    expect(result).toEqual('bc')
+    type test = Expect<Equal<typeof result, string>>
+
+    const result2 = slice('abc', 0, index)
+    expect(result2).toEqual('a')
+    type test2 = Expect<Equal<typeof result2, string>>
+  })
+
+  test('should not guess a literal for a number with an optional brand', () => {
+    const index = 1 as number & { __brand?: 'i' }
     const result = slice('abc', index)
     expect(result).toEqual('bc')
     type test = Expect<Equal<typeof result, string>>
