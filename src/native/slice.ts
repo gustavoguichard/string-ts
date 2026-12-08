@@ -4,6 +4,9 @@ import type { Math } from '../internal/math.js'
 /**
  * Slices a string from a startIndex to an endIndex.
  * Negative indices count from the end and are clamped to the start of the string, for each member of a union.
+ * Indices behave as in the runtime: they can be of any size, and non-integers are truncated toward zero.
+ * Slice<'abc', 1000> is '', Slice<'abc', -1000> is 'abc', Slice<'abc', 1, 5000> is 'bc',
+ * Slice<'abcde', 1.5> is 'bcde', Slice<'abcde', -1.5> is 'e'.
  * For a template literal type, the literal characters from the start index up to the first non-literal hole are kept.
  * A slice that takes any part of a hole is never a guessed literal: without an end index, a slice that starts before
  * the hole keeps it as a template; otherwise the result is non-literal, usually `string`.
@@ -20,15 +23,17 @@ export type Slice<
 > = [unknown] extends [T]
   ? string
   : T extends unknown
-    ? endIndex extends number
-      ? _Slice<T, _ClampIndex<T, startIndex>, _ClampIndex<T, endIndex>>
-      : _SliceStart<T, _ClampIndex<T, startIndex>>
+    ? startIndex extends unknown
+      ? endIndex extends number
+        ? _Slice<T, _ClampIndex<T, startIndex>, _ClampIndex<T, endIndex>>
+        : _SliceStart<T, _ClampIndex<T, startIndex>>
+      : never
     : never
 
 type _ClampIndex<T extends string, index extends number> = index extends unknown
   ? IsStringLiteral<T> extends true
-    ? Math.GetPositiveIndex<T, index>
-    : index
+    ? Math.GetPositiveIndex<T, Math.NormalizeIndex<index>>
+    : Math.NormalizeIndex<index>
   : never
 
 /** Slice with startIndex and endIndex */
@@ -36,57 +41,74 @@ type _Slice<
   T extends string,
   startIndex extends number,
   endIndex extends number,
+  _consumed extends unknown[] = [],
   _result extends string = '',
-> = IsNumberLiteral<startIndex | endIndex> extends true
-  ? T extends `${infer head}${infer rest}`
-    ? IsStringLiteral<head> extends true
-      ? startIndex extends 0
-        ? endIndex extends 0
-          ? _result
-          : _Slice<
-              rest,
-              0,
-              Math.Subtract<Math.GetPositiveIndex<T, endIndex>, 1>,
-              `${_result}${head}`
-            >
-        : _Slice<
-            rest,
-            Math.Subtract<Math.GetPositiveIndex<T, startIndex>, 1>,
-            Math.Subtract<Math.GetPositiveIndex<T, endIndex>, 1>,
-            _result
-          >
-      : startIndex | endIndex extends 0
+> = _consumed extends []
+  ? IsNumberLiteral<startIndex | endIndex> extends true
+    ? _SliceWalk<T, startIndex, endIndex, _consumed, _result>
+    : string
+  : _SliceWalk<T, startIndex, endIndex, _consumed, _result>
+
+type _SliceWalk<
+  T extends string,
+  startIndex extends number,
+  endIndex extends number,
+  _consumed extends unknown[] = [],
+  _result extends string = '',
+> = T extends `${infer head}${infer rest}`
+  ? IsStringLiteral<head> extends true
+    ? _consumed['length'] extends startIndex
+      ? _consumed['length'] extends endIndex
         ? _result
-        : string // Head is non-literal
-    : IsStringLiteral<T> extends true // Couldn't be split into head/tail
-      ? _result // T ran out
-      : startIndex | endIndex extends 0
-        ? _result // Eg: Slice<`abc${string}`, 1, 3> -> 'bc'
-        : string // Head is non-literal
-  : string
+        : _SliceWalk<
+            rest,
+            number,
+            endIndex,
+            [..._consumed, unknown],
+            `${_result}${head}`
+          >
+      : _SliceWalk<
+          rest,
+          startIndex,
+          _consumed['length'] extends endIndex ? number : endIndex,
+          [..._consumed, unknown],
+          _result
+        >
+    : _consumed['length'] extends startIndex & endIndex
+      ? _result
+      : string // Head is non-literal
+  : IsStringLiteral<T> extends true // Couldn't be split into head/tail
+    ? _result // T ran out
+    : _consumed['length'] extends startIndex & endIndex
+      ? _result // Eg: Slice<`abc${string}`, 1, 3> -> 'bc'
+      : string // Head is non-literal
 
 /** Slice with startIndex only */
 type _SliceStart<
   T extends string,
   startIndex extends number,
-  _result extends string = '',
-> = IsNumberLiteral<startIndex> extends true
-  ? T extends `${infer head}${infer rest}`
-    ? IsStringLiteral<head> extends true
-      ? startIndex extends 0
-        ? T
-        : _SliceStart<
-            rest,
-            Math.Subtract<Math.GetPositiveIndex<T, startIndex>, 1>,
-            _result
-          >
+  _consumed extends unknown[] = [],
+> = _consumed extends []
+  ? IsNumberLiteral<startIndex> extends true
+    ? _SliceStartWalk<T, startIndex, _consumed>
+    : string
+  : _SliceStartWalk<T, startIndex, _consumed>
+
+type _SliceStartWalk<
+  T extends string,
+  startIndex extends number,
+  _consumed extends unknown[] = [],
+> = T extends `${infer head}${infer rest}`
+  ? IsStringLiteral<head> extends true
+    ? _consumed['length'] extends startIndex
+      ? T
+      : _SliceStartWalk<rest, startIndex, [..._consumed, unknown]>
+    : string
+  : IsStringLiteral<T> extends true
+    ? ''
+    : _consumed['length'] extends startIndex
+      ? T
       : string
-    : IsStringLiteral<T> extends true
-      ? _result
-      : startIndex extends 0
-        ? T
-        : string
-  : string
 
 /**
  * A strongly-typed version of `String.prototype.slice`.
@@ -97,6 +119,8 @@ type _SliceStart<
  * @example slice('hello world', 6) // 'world'
  * @example slice('hello world', -5) // 'world'
  * @example slice('hello world', -20, 5) // 'hello'
+ * @example slice('hello world', 6, 1000) // 'world'
+ * @example slice('hello world', 1.5) // 'ello world'
  */
 export function slice<
   T extends string,
