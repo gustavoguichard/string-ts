@@ -46,20 +46,12 @@ export function endsWith<
   T extends string,
   S extends string,
   P extends number | undefined = undefined,
->(
-  text: T,
-  search: S,
-  ...position: [] | [position: P] | [position?: P]
-): EndsWith<T, S, P>
+>(text: T, search: S, position?: P): EndsWith<T, S, P>
 export function endsWith<
   T extends string,
   S extends string,
-  P extends number | undefined = Length<T>,
->(
-  text: T,
-  search: S,
-  ...position: [] | [position: P] | [position?: P]
-): EndsWith<T, S, P>
+  P extends number = Length<T>,
+>(text: T, search: S, position?: P): EndsWith<T, S, P>
 export function endsWith(text: string, search: string, position?: number) {
   return text.endsWith(search, position)
 }
@@ -118,20 +110,12 @@ export function endsWithGuard<
   T extends string,
   S extends string,
   P extends number | undefined = undefined,
->(
-  text: T,
-  search: S & _UndecidedEndsWith<T, S, P>,
-  ...position: [] | [position: P] | [position?: P]
-): boolean
+>(text: T, search: S & _UndecidedEndsWith<T, S, P>, position?: P): boolean
 export function endsWithGuard<
   T extends string,
   S extends string,
   P extends number | undefined = undefined,
->(
-  text: T,
-  search: S,
-  ...position: [] | [position: P] | [position?: P]
-): text is WhenEndsWith<T, S, P>
+>(text: T, search: S, position?: P): text is WhenEndsWith<T, S, P>
 export function endsWithGuard(text: string, search: string, position?: number) {
   return text.endsWith(search, position)
 }

@@ -44,21 +44,13 @@ declare global {
       const S extends string,
       const T extends string,
       P extends number | undefined = undefined,
-    >(
-      this: S,
-      searchString: T,
-      ...index: [] | [index: P] | [index?: P]
-    ): EndsWith<S, T, P>
+    >(this: S, searchString: T, index?: P): EndsWith<S, T, P>
 
     includes<
       const S extends string,
       const T extends string,
       P extends number | undefined = 0,
-    >(
-      this: S,
-      searchString: T,
-      ...position: [] | [position: P] | [position?: P]
-    ): Includes<S, T, P>
+    >(this: S, searchString: T, position?: P): Includes<S, T, P>
 
     padEnd<
       const S extends string,
@@ -111,11 +103,7 @@ declare global {
       const S extends string,
       const T extends string,
       P extends number | undefined = 0,
-    >(
-      this: S,
-      searchString: T,
-      ...position: [] | [position: P] | [position?: P]
-    ): StartsWith<S, T, P>
+    >(this: S, searchString: T, position?: P): StartsWith<S, T, P>
 
     toLowerCase<const S extends string>(this: S): Lowercase<S>
     toUpperCase<const S extends string>(this: S): Uppercase<S>

@@ -59,7 +59,7 @@ export function startsWith<
   T extends string,
   S extends string,
   P extends number | undefined = 0,
->(text: T, search: S, ...[position]: [] | [position: P] | [position?: P]) {
+>(text: T, search: S, position?: P) {
   return text.startsWith(search, position) as StartsWith<T, S, P>
 }
 
@@ -116,20 +116,12 @@ export function startsWithGuard<
   T extends string,
   S extends string,
   P extends number | undefined = 0,
->(
-  text: T,
-  search: S & _UndecidedStartsWith<T, S, P>,
-  ...position: [] | [position: P] | [position?: P]
-): boolean
+>(text: T, search: S & _UndecidedStartsWith<T, S, P>, position?: P): boolean
 export function startsWithGuard<
   T extends string,
   S extends string,
   P extends number | undefined = 0,
->(
-  text: T,
-  search: S,
-  ...position: [] | [position: P] | [position?: P]
-): text is WhenStartsWith<T, S, P>
+>(text: T, search: S, position?: P): text is WhenStartsWith<T, S, P>
 export function startsWithGuard(
   text: string,
   search: string,

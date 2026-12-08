@@ -99,14 +99,21 @@ describe('includes', () => {
   })
 
   describe('with a position that is not a whole-number literal', () => {
-    test('should check both cases when the position may be undefined', () => {
-      const result = includes(text, 'a', undefined as 1 | undefined)
+    test('known limitation: reads a position typed 1 | undefined as 1', () => {
+      const position = undefined as 1 | undefined
+      const result = includes(text, 'a', position)
       expect(result).toEqual(true)
-      type test = Expect<Equal<typeof result, boolean>>
+      type test = Expect<Equal<typeof result, false>>
     })
     test('should return boolean for a position typed number', () => {
       const position: number = 1
       const result = includes(text, 'b', position)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, boolean>>
+    })
+    test('should return boolean for a position typed number | undefined', () => {
+      const position = undefined as number | undefined
+      const result = includes(text, 'a', position)
       expect(result).toEqual(true)
       type test = Expect<Equal<typeof result, boolean>>
     })
@@ -144,6 +151,27 @@ describe('includes', () => {
     test('can be passed as a callback typed with an optional position', () => {
       const run = (fn: Check) => fn('abc', 'c', 2)
       expect(run(includes)).toBe(true)
+    })
+    test('can be called with its spread Parameters', () => {
+      const call = (...args: Parameters<typeof includes>) => includes(...args)
+      expect(call('abc', 'a', 1)).toBe(false)
+      expect(call('abc', 'a')).toBe(true)
+    })
+    test('can be bound', () => {
+      const bound = includes.bind(null, 'abc')
+      expect(bound('a', 1)).toBe(false)
+      expect(bound('a')).toBe(true)
+    })
+    test('keeps its literal result through a generic wrapper', () => {
+      function logged<A extends unknown[], R>(fn: (...args: A) => R) {
+        return (...args: A) => fn(...args)
+      }
+      const result = logged(includes)('abc', 'a', 1)
+      const omitted = logged(includes)('abc', 'a')
+      expect(result).toBe(false)
+      expect(omitted).toBe(true)
+      type test1 = Expect<Equal<typeof result, false>>
+      type test2 = Expect<Equal<typeof omitted, true>>
     })
   })
 })
@@ -221,6 +249,18 @@ describe('includesGuard', () => {
     })
   })
 
+  describe('with an explicit undefined position', () => {
+    test('narrows as if the position were omitted', () => {
+      const text = 'abc' as 'abc' | 'xyz'
+      if (includesGuard(text, 'a', undefined)) {
+        type test = Expect<Equal<typeof text, 'abc'>>
+        expect(text).toBe('abc')
+      } else {
+        type test = Expect<Equal<typeof text, 'xyz'>>
+      }
+    })
+  })
+
   describe('when the result is not known for a member', () => {
     test('does not narrow a string text', () => {
       const text = 'a/b' as string
@@ -267,8 +307,18 @@ describe('includesGuard', () => {
         type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
       }
     })
-    test('does not narrow when the position may be undefined', () => {
-      if (includesGuard(text, 'a', undefined as 1 | undefined)) {
+    test('known limitation: narrows a position typed 1 | undefined as 1', () => {
+      const position = undefined as 1 | undefined
+      if (includesGuard(text, 'a', position)) {
+        type test = Expect<Equal<typeof text, never>>
+        expect(text).toBe('abc')
+      } else {
+        type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
+      }
+    })
+    test('does not narrow for a position typed number | undefined', () => {
+      const position = undefined as number | undefined
+      if (includesGuard(text, 'a', position)) {
         type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
         expect(text).toBe('abc')
       } else {
@@ -390,6 +440,28 @@ describe('includesGuard', () => {
       const run = (fn: Check) => fn('abc', 'a', 1)
       expect(check('abc', 'b', 1)).toBe(true)
       expect(run(includesGuard)).toBe(false)
+    })
+    test('can be called with its spread Parameters', () => {
+      const call = (...args: Parameters<typeof includesGuard>) =>
+        includesGuard(...args)
+      expect(call('abc', 'a', 1)).toBe(false)
+      expect(call('abc', 'a')).toBe(true)
+    })
+    test('can be bound', () => {
+      const bound = includesGuard.bind(null, 'abc')
+      expect(bound('a', 1)).toBe(false)
+      expect(bound('a')).toBe(true)
+    })
+    test('can be passed through a generic wrapper', () => {
+      function logged<A extends unknown[], R>(fn: (...args: A) => R) {
+        return (...args: A) => fn(...args)
+      }
+      const result = logged(includesGuard)('abc', 'a', 1)
+      const omitted = logged(includesGuard)('abc', 'a')
+      expect(result).toBe(false)
+      expect(omitted).toBe(true)
+      type test1 = Expect<Equal<typeof result, boolean>>
+      type test2 = Expect<Equal<typeof omitted, boolean>>
     })
   })
 

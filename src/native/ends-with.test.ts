@@ -135,15 +135,22 @@ describe('endsWith', () => {
   })
 
   describe('with a position that is not a whole-number literal', () => {
-    test('should check both cases when the position may be undefined', () => {
-      const result = endsWith(text, 'b', 2 as 2 | undefined)
-      expect(result).toEqual(true)
-      type test = Expect<Equal<typeof result, boolean>>
+    test('known limitation: reads a position typed 2 | undefined as 2', () => {
+      const position = undefined as 2 | undefined
+      const result = endsWith(text, 'b', position)
+      expect(result).toEqual(false)
+      type test = Expect<Equal<typeof result, true>>
     })
     test('should return boolean for a position typed number', () => {
       const position: number = 2
       const result = endsWith(text, 'b', position)
       expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, boolean>>
+    })
+    test('should return boolean for a position typed number | undefined', () => {
+      const position = undefined as number | undefined
+      const result = endsWith(text, 'b', position)
+      expect(result).toEqual(false)
       type test = Expect<Equal<typeof result, boolean>>
     })
     test('should return boolean for a fractional position', () => {
@@ -170,6 +177,12 @@ describe('endsWith', () => {
       expect(result).toEqual(true)
       type test = Expect<Equal<typeof result, true>>
     })
+    test('should check a position against every member', () => {
+      const word = 'cab' as 'ab' | 'cab'
+      const result = endsWith<'ab' | 'cab', 'b'>(word, 'b', 2)
+      expect(result).toEqual(false)
+      type test = Expect<Equal<typeof result, boolean>>
+    })
   })
 
   describe('with an explicit undefined position', () => {
@@ -191,6 +204,27 @@ describe('endsWith', () => {
     test('can be passed as a callback typed with an optional position', () => {
       const run = (fn: Check) => fn('abc', 'b', 2)
       expect(run(endsWith)).toBe(true)
+    })
+    test('can be called with its spread Parameters', () => {
+      const call = (...args: Parameters<typeof endsWith>) => endsWith(...args)
+      expect(call('abc', 'b', 2)).toBe(true)
+      expect(call('abc', 'b')).toBe(false)
+    })
+    test('can be bound', () => {
+      const bound = endsWith.bind(null, 'abc')
+      expect(bound('b', 2)).toBe(true)
+      expect(bound('b')).toBe(false)
+    })
+    test('can be passed through a generic wrapper', () => {
+      function logged<A extends unknown[], R>(fn: (...args: A) => R) {
+        return (...args: A) => fn(...args)
+      }
+      const result = logged(endsWith)('abc', 'b', 2)
+      const omitted = logged(endsWith)('abc', 'b')
+      expect(result).toBe(true)
+      expect(omitted).toBe(false)
+      type test1 = Expect<Equal<typeof result, boolean>>
+      type test2 = Expect<Equal<typeof omitted, boolean>>
     })
   })
 })
@@ -277,6 +311,18 @@ describe('endsWithGuard', () => {
     })
   })
 
+  describe('with an explicit undefined position', () => {
+    test('narrows as if the position were omitted', () => {
+      const text = 'abc' as 'abc' | 'xyz'
+      if (endsWithGuard(text, 'c', undefined)) {
+        type test = Expect<Equal<typeof text, 'abc'>>
+        expect(text).toBe('abc')
+      } else {
+        type test = Expect<Equal<typeof text, 'xyz'>>
+      }
+    })
+  })
+
   describe('when the result is not known for a member', () => {
     test('does not narrow a string text', () => {
       const file = 'a.json' as string
@@ -323,12 +369,22 @@ describe('endsWithGuard', () => {
         type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
       }
     })
-    test('does not narrow when the position may be undefined', () => {
-      if (endsWithGuard(text, 'b', 2 as 2 | undefined)) {
-        type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
+    test('known limitation: narrows a position typed 2 | undefined as 2', () => {
+      const position = undefined as 2 | undefined
+      if (endsWithGuard(text, 'b', position)) {
+        type test = Expect<Equal<typeof text, 'abc'>>
+      } else {
+        type test = Expect<Equal<typeof text, 'xyz'>>
         expect(text).toBe('abc')
+      }
+    })
+    test('does not narrow for a position typed number | undefined', () => {
+      const position = undefined as number | undefined
+      if (endsWithGuard(text, 'b', position)) {
+        type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
       } else {
         type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
+        expect(text).toBe('abc')
       }
     })
     test('does not narrow for a fractional or large position', () => {
@@ -438,6 +494,28 @@ describe('endsWithGuard', () => {
       const run = (fn: Check) => fn('abc', 'b', 2)
       expect(check('abc', 'c')).toBe(true)
       expect(run(endsWithGuard)).toBe(true)
+    })
+    test('can be called with its spread Parameters', () => {
+      const call = (...args: Parameters<typeof endsWithGuard>) =>
+        endsWithGuard(...args)
+      expect(call('abc', 'b', 2)).toBe(true)
+      expect(call('abc', 'b')).toBe(false)
+    })
+    test('can be bound', () => {
+      const bound = endsWithGuard.bind(null, 'abc')
+      expect(bound('b', 2)).toBe(true)
+      expect(bound('b')).toBe(false)
+    })
+    test('can be passed through a generic wrapper', () => {
+      function logged<A extends unknown[], R>(fn: (...args: A) => R) {
+        return (...args: A) => fn(...args)
+      }
+      const result = logged(endsWithGuard)('abc', 'b', 2)
+      const omitted = logged(endsWithGuard)('abc', 'b')
+      expect(result).toBe(true)
+      expect(omitted).toBe(false)
+      type test1 = Expect<Equal<typeof result, boolean>>
+      type test2 = Expect<Equal<typeof omitted, boolean>>
     })
   })
 

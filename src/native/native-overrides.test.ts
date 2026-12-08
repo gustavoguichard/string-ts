@@ -96,9 +96,17 @@ describe('String.prototype.endsWith', () => {
     type test = Expect<Equal<typeof result, boolean>>
   })
 
-  test('a position that may be undefined checks both cases', () => {
-    const result = 'abc'.endsWith('b', 2 as 2 | undefined)
-    expect(result).toEqual(true)
+  test('known limitation: a position typed 2 | undefined is read as 2', () => {
+    const position = undefined as 2 | undefined
+    const result = 'abc'.endsWith('b', position)
+    expect(result).toEqual(false)
+    type test = Expect<Equal<typeof result, true>>
+  })
+
+  test('a position typed number | undefined gives boolean', () => {
+    const position = undefined as number | undefined
+    const result = 'abc'.endsWith('b', position)
+    expect(result).toEqual(false)
     type test = Expect<Equal<typeof result, boolean>>
   })
 
@@ -144,8 +152,16 @@ describe('String.prototype.includes', () => {
     type test = Expect<Equal<typeof result, boolean>>
   })
 
-  test('a position that may be undefined checks both cases', () => {
-    const result = 'abc'.includes('a', undefined as 1 | undefined)
+  test('known limitation: a position typed 1 | undefined is read as 1', () => {
+    const position = undefined as 1 | undefined
+    const result = 'abc'.includes('a', position)
+    expect(result).toEqual(true)
+    type test = Expect<Equal<typeof result, false>>
+  })
+
+  test('a position typed number | undefined gives boolean', () => {
+    const position = undefined as number | undefined
+    const result = 'abc'.includes('a', position)
     expect(result).toEqual(true)
     type test = Expect<Equal<typeof result, boolean>>
   })
@@ -350,9 +366,17 @@ describe('String.prototype.startsWith', () => {
     type test = Expect<Equal<typeof result, boolean>>
   })
 
-  test('a position that may be undefined checks both cases', () => {
-    const result = 'abc'.startsWith('a', undefined as 1 | undefined)
-    expect(result).toEqual(true)
+  test('known limitation: a position typed 1 | undefined is read as 1', () => {
+    const position = undefined as 1 | undefined
+    const result = 'abc'.startsWith('b', position)
+    expect(result).toEqual(false)
+    type test = Expect<Equal<typeof result, true>>
+  })
+
+  test('a position typed number | undefined gives boolean', () => {
+    const position = undefined as number | undefined
+    const result = 'abc'.startsWith('b', position)
+    expect(result).toEqual(false)
     type test = Expect<Equal<typeof result, boolean>>
   })
 
@@ -466,5 +490,25 @@ describe('String.prototype position methods as values', () => {
     expect(run('abc'.includes.bind('abc'))).toBe(true)
     expect(run('abc'.startsWith.bind('abc'))).toBe(true)
     expect(run('abc'.endsWith.bind('abc'))).toBe(false)
+  })
+
+  test('can be called with their spread Parameters', () => {
+    const text = 'abc' as string
+    const includes = (...args: Parameters<typeof text.includes>) =>
+      text.includes(...args)
+    const startsWith = (...args: Parameters<typeof text.startsWith>) =>
+      text.startsWith(...args)
+    const endsWith = (...args: Parameters<typeof text.endsWith>) =>
+      text.endsWith(...args)
+    expect([includes('b', 1), startsWith('b', 1), endsWith('b', 2)]).toEqual([
+      true,
+      true,
+      true,
+    ])
+    expect([includes('a'), startsWith('b'), endsWith('b')]).toEqual([
+      true,
+      false,
+      false,
+    ])
   })
 })

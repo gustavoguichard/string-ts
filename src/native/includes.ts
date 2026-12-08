@@ -52,7 +52,7 @@ export function includes<
   T extends string,
   S extends string,
   P extends number | undefined = 0,
->(text: T, search: S, ...[position]: [] | [position: P] | [position?: P]) {
+>(text: T, search: S, position?: P) {
   return text.includes(search, position) as Includes<T, S, P>
 }
 
@@ -109,20 +109,12 @@ export function includesGuard<
   T extends string,
   S extends string,
   P extends number | undefined = 0,
->(
-  text: T,
-  search: S & _UndecidedIncludes<T, S, P>,
-  ...position: [] | [position: P] | [position?: P]
-): boolean
+>(text: T, search: S & _UndecidedIncludes<T, S, P>, position?: P): boolean
 export function includesGuard<
   T extends string,
   S extends string,
   P extends number | undefined = 0,
->(
-  text: T,
-  search: S,
-  ...position: [] | [position: P] | [position?: P]
-): text is WhenIncludes<T, S, P>
+>(text: T, search: S, position?: P): text is WhenIncludes<T, S, P>
 export function includesGuard(text: string, search: string, position?: number) {
   return text.includes(search, position)
 }
