@@ -170,7 +170,7 @@ type _EndsWithPattern<
   P extends number | undefined,
 > = P extends number
   ? IsNumberLiteral<P> extends true
-    ? `${P}` extends `${string}e+${string}` | 'Infinity'
+    ? Math.NormalizePosition<P> extends 1e999
       ? _EndsWithEnd<S>
       : GuardContains<GuardLiteral<S>>
     : GuardContains<GuardLiteral<S>>

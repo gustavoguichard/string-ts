@@ -136,9 +136,11 @@ type _StartsWithPattern<
   S extends string,
   P extends number,
 > = IsNumberLiteral<P> extends true
-  ? `${P}` extends '0' | `-${string}` | `0.${string}` | `${string}e-${string}`
+  ? P extends 0
     ? `${GuardLiteral<S>}${string}`
-    : GuardContains<GuardLiteral<S>>
+    : Math.NormalizePosition<P> extends 0
+      ? `${GuardLiteral<S>}${string}`
+      : GuardContains<GuardLiteral<S>>
   : GuardContains<GuardLiteral<S>>
 
 type _StartsWithResidue<

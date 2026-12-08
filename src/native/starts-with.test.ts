@@ -379,6 +379,28 @@ namespace NonLiteralGuardTypeTests {
   >
 }
 
+namespace GuardPatternPositionTests {
+  type test1 = Expect<Equal<WhenStartsWith<string, 'a', -0>, `a${string}`>>
+  type test2 = Expect<Equal<WhenStartsWith<string, 'a', -1>, `a${string}`>>
+  type test3 = Expect<Equal<WhenStartsWith<string, 'a', -1e21>, `a${string}`>>
+  type test4 = Expect<Equal<WhenStartsWith<string, 'a', -1e999>, `a${string}`>>
+  type test5 = Expect<Equal<WhenStartsWith<string, 'a', 1e-7>, `a${string}`>>
+  type test6 = Expect<Equal<WhenStartsWith<string, 'a', 0.999>, `a${string}`>>
+  type test7 = Expect<
+    Equal<WhenStartsWith<string, 'a', 1.5>, `${string}a${string}`>
+  >
+  type test8 = Expect<
+    Equal<WhenStartsWith<string, 'a', number>, `${string}a${string}`>
+  >
+  type test9 = Expect<Equal<WhenStartsWith<string, 'a', 1e999>, never>>
+  type test10 = Expect<
+    Equal<WhenStartsWith<string, `a${string}`, -1>, `a${string}`>
+  >
+  type test11 = Expect<
+    Equal<WhenStartsWith<string, `a${string}`, 2>, `${string}a${string}`>
+  >
+}
+
 describe('startsWithGuard', () => {
   describe('type narrowing', () => {
     test('narrows a union to the members that start with the search', () => {

@@ -377,6 +377,21 @@ namespace NonLiteralGuardTypeTests {
   >
 }
 
+namespace GuardPatternPositionTests {
+  type test1 = Expect<Equal<WhenEndsWith<string, 'c', 1e999>, `${string}c`>>
+  type test2 = Expect<Equal<WhenEndsWith<string, 'c', 1.5e21>, `${string}c`>>
+  type test3 = Expect<Equal<WhenEndsWith<string, 'c', 1e300>, `${string}c`>>
+  type test4 = Expect<Equal<WhenEndsWith<string, 'c', 1e-7>, never>>
+  type test5 = Expect<Equal<WhenEndsWith<string, 'c', -1e21>, never>>
+  type test6 = Expect<
+    Equal<WhenEndsWith<string, 'c', number>, `${string}c${string}`>
+  >
+  type test7 = Expect<
+    Equal<WhenEndsWith<string, `c${string}`, 1e21>, `${string}c${string}`>
+  >
+  type test8 = Expect<Equal<WhenEndsWith<string, string, -1e21>, string>>
+}
+
 describe('endsWithGuard', () => {
   describe('type narrowing', () => {
     test('narrows a union to the members that end with the search', () => {
