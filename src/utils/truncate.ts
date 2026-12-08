@@ -13,7 +13,8 @@ import type { Slice } from '../native/slice.js'
 /**
  * Truncate a string if it's longer than the given maximum length.
  * The last characters of the truncated string are replaced with the omission string which defaults to "...".
- * A non-integer maximum length is rounded down, a negative one gives only the omission.
+ * A non-integer maximum length is rounded down, a negative one gives only the omission,
+ * and a length of `1e999` keeps the whole sentence (the global `Infinity` is typed `number`, which gives `string`).
  * Unions are resolved per member: the result is every outcome of each sentence, length and omission combination.
  * T: The sentence to truncate.
  * Size: The maximum length.
@@ -37,33 +38,28 @@ type _Truncate<
   T extends string,
   Size extends number,
   Omission extends string,
-> = Math.IsNegative<Size> extends true
+> = `${Size}` extends `-${string}`
   ? Omission
-  : `${Size}` extends
-        | `${string}e+${string}`
-        | `${number}${number}${number}${number}${string}`
-    ? T
-    : _TruncateWhole<T, _Floor<Size>, Omission>
+  : _TruncateWhole<T, Math.NormalizeIndex<Size>, Omission>
 
 type _TruncateWhole<
   T extends string,
   Size extends number,
   Omission extends string,
-> = Math.Subtract<Length<T>, Size> extends 0
+> = `${Size}` extends
+  | 'Infinity'
+  | `${number}${number}${number}${number}${string}`
   ? T
-  : Join<[Slice<T, 0, Math.Subtract<Size, Length<Omission>>>, Omission]>
-
-type _Floor<N extends number> = `${N}` extends `${string}e-${string}`
-  ? 0
-  : `${N}` extends `${infer W extends number}.${string}`
-    ? W
-    : N
+  : Math.Subtract<Length<T>, Size> extends 0
+    ? T
+    : Join<[Slice<T, 0, Math.Subtract<Size, Length<Omission>>>, Omission]>
 
 /**
  * A strongly typed function to truncate a string if it's longer than the given maximum string length.
  * The last characters of the truncated string are replaced with the omission string which defaults to "...".
  * When the maximum length is smaller than the omission, only the omission is returned.
- * A non-integer length is rounded down, and unions give every possible result.
+ * A non-integer length is rounded down and unions give every possible result.
+ * `Infinity` keeps the whole sentence, but it is typed `number`, so the result is typed `string` unless the length is typed `1e999`.
  * @param sentence the sentence to truncate.
  * @param length the maximum length of the string.
  * @param omission the string to append to the end of the truncated string.

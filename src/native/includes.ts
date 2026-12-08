@@ -7,6 +7,7 @@ import type {
   GuardResidueGate,
 } from '../internal/guards.js'
 import type { IsNumberLiteral, IsStringLiteral } from '../internal/literals.js'
+import type { Math } from '../internal/math.js'
 import type { Slice } from './slice.js'
 
 /**
@@ -41,13 +42,11 @@ type _Includes<
   S extends string,
   P extends number,
 > = IsNumberLiteral<P> extends true
-  ? `${P}` extends '0' | `0.${string}` | `-${string}` | `${string}e-${string}`
+  ? Math.NormalizePosition<P> extends 0
     ? _IncludesAt<T, S>
-    : `${P}` extends `${string}e+${string}` | 'Infinity'
+    : Math.NormalizePosition<P> extends 1e999
       ? _IncludesAt<'', S>
-      : `${P}` extends `${infer W extends number}.${string}`
-        ? _IncludesAt<Slice<T, W>, S>
-        : _IncludesAt<Slice<T, P>, S>
+      : _IncludesAt<Slice<T, Math.NormalizePosition<P>>, S>
   : S extends ''
     ? true
     : _IncludesAt<T, S> extends false

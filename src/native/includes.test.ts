@@ -48,6 +48,15 @@ namespace PositionTypeTests {
   type test18 = Expect<Equal<Includes<Uppercase<string>, 'A', 0.5>, boolean>>
 }
 
+namespace LargePositionTypeTests {
+  type test1 = Expect<Equal<Includes<'abc', 'c', 1000>, false>>
+  type test2 = Expect<Equal<Includes<'abc', '', 1000>, true>>
+  type test3 = Expect<Equal<Includes<'abc', 'c', 5000>, false>>
+  type test4 = Expect<Equal<Includes<'abc', '', 5000>, true>>
+  type test5 = Expect<Equal<Includes<'abc', 'a', -1000>, true>>
+  type test6 = Expect<Equal<Includes<'abc', 'x', -5000>, false>>
+}
+
 namespace NonLiteralTypeTests {
   type test1 = Expect<Equal<Includes<`abc${string}`, 'b'>, true>>
   type test2 = Expect<Equal<Includes<`abc${string}`, 'z'>, boolean>>
@@ -143,6 +152,14 @@ describe('includes', () => {
       const result = includes(text, '', 10)
       expect(result).toEqual(true)
       type test = Expect<Equal<typeof result, true>>
+    })
+    test('should handle an offset of any size', () => {
+      const result = includes(text, 'e', 1000)
+      expect(result).toEqual(false)
+      type test = Expect<Equal<typeof result, false>>
+      const empty = includes(text, '', 5000)
+      expect(empty).toEqual(true)
+      type testEmpty = Expect<Equal<typeof empty, true>>
     })
   })
 
@@ -502,6 +519,21 @@ describe('includesGuard', () => {
     test('honors the position argument', () => {
       expect(includesGuard(text, 'a', 1)).toBe(false)
       expect(includesGuard(text, 'c', 1)).toBe(true)
+    })
+    test('narrows with a position of any size', () => {
+      const value = 'abcde' as 'abcde' | 'xyz'
+      if (includesGuard(value, 'e', 1000)) {
+        type test = Expect<Equal<typeof value, never>>
+        throw new Error('expected no match past the end')
+      } else {
+        type test = Expect<Equal<typeof value, 'abcde' | 'xyz'>>
+        expect(value).toBe('abcde')
+      }
+      if (!includesGuard(value, '', 5000)) {
+        throw new Error('expected an empty search to match past the end')
+      }
+      type test = Expect<Equal<typeof value, 'abcde' | 'xyz'>>
+      expect(value).toBe('abcde')
     })
   })
 })

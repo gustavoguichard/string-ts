@@ -82,6 +82,14 @@ namespace TruncateLargeLengthTests {
   type test8 = Expect<
     Equal<Truncate<'' | 'Hi', -1 | 5000, '[...]'>, '[...]' | '' | 'Hi'>
   >
+  type test9 = Expect<Equal<Truncate<'Hello, world', 1e999>, 'Hello, world'>>
+  type test10 = Expect<Equal<Truncate<'Hello, world', -1e999>, '...'>>
+}
+
+namespace TruncateBrandedLengthTests {
+  type Size = number & { __brand: 'Size' }
+  type test1 = Expect<Equal<Truncate<'Hello, world', Size>, string>>
+  type test2 = Expect<Equal<Truncate<'Hello, world', Size | 5>, string>>
 }
 
 describe('truncate', () => {
@@ -286,6 +294,22 @@ describe('truncate', () => {
     test('a fraction below one keeps an empty sentence', () => {
       const expected = '' as const
       const result = truncate('', 0.5)
+      expect(result).toEqual(expected)
+      type test = Expect<Equal<typeof result, typeof expected>>
+    })
+  })
+
+  describe('with an infinite length', () => {
+    test('keeps the sentence', () => {
+      const expected = 'Hello, world' as const
+      const result = truncate('Hello, world', Infinity as 1e999)
+      expect(result).toEqual(expected)
+      type test = Expect<Equal<typeof result, typeof expected>>
+    })
+
+    test('returns only the omission when negative', () => {
+      const expected = '...' as const
+      const result = truncate('Hello, world', -Infinity as -1e999)
       expect(result).toEqual(expected)
       type test = Expect<Equal<typeof result, typeof expected>>
     })

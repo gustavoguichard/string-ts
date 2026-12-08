@@ -24,6 +24,7 @@ namespace Math {
   /**
    * Converts a number used as a string index or position to the whole number the runtime uses,
    * as `String.prototype.slice`, `charAt`, `startsWith`, `includes` and `endsWith` do.
+   * A negative number stays negative; for a search position, which is clamped to 0, see NormalizePosition.
    * Fractions are truncated toward zero, and a magnitude of 1e21 or more, which TypeScript prints in
    * exponent form, becomes `Infinity` or `-Infinity` (the types `1e999` and `-1e999`):
    * past the end of any string in either direction.
@@ -49,6 +50,25 @@ namespace Math {
                 : `${N}` extends `${infer whole extends number}.${string}`
                   ? whole
                   : N
+    : never
+
+  /**
+   * Converts a number used as a search position to the whole number the runtime uses,
+   * as `String.prototype.startsWith`, `includes` and `endsWith` do: like NormalizeIndex,
+   * but a negative position of any size, `-Infinity` included, is clamped to 0.
+   * Each member of a union is converted on its own; a non-literal or branded number becomes `number`.
+   * NormalizePosition<1.5> is 1, NormalizePosition<-5000> and NormalizePosition<-1e999> are 0,
+   * NormalizePosition<5000> is 5000, NormalizePosition<1e21> is Infinity.
+   * N: The position to convert.
+   */
+  export type NormalizePosition<N extends number> = _ClampNegative<
+    NormalizeIndex<N>
+  >
+
+  type _ClampNegative<N extends number> = N extends unknown
+    ? `${N}` extends `-${string}`
+      ? 0
+      : N
     : never
 
   /**

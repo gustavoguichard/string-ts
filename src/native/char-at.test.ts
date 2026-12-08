@@ -47,6 +47,21 @@ namespace NonIntegerIndexTests {
   type test11 = Expect<Equal<CharAt<'', 0.5>, ''>>
 }
 
+namespace BrandedIndexTests {
+  type Index = number & { __brand: 'Index' }
+  type test1 = Expect<Equal<CharAt<'abc', Index>, string>>
+  type test2 = Expect<Equal<CharAt<'a' | 'abc', Index>, string>>
+  type test3 = Expect<Equal<CharAt<'abc', Index | 1>, string>>
+}
+
+namespace HugeIndexTests {
+  type Long = 'abcdefghijabcdefghijabcdefghijabcdefghijabcdefghij'
+  type test1 = Expect<Equal<CharAt<Long, 1e21>, ''>>
+  type test2 = Expect<Equal<CharAt<Long, 1e999>, ''>>
+  type test3 = Expect<Equal<CharAt<Long, -1e999>, ''>>
+  type test4 = Expect<Equal<CharAt<'abc', 1e999 | 1>, '' | 'b'>>
+}
+
 describe('charAt', () => {
   test('should get the character of a string at the given index in both type and runtime level', () => {
     const data = 'some nice string'
@@ -102,5 +117,24 @@ describe('charAt', () => {
       }
     }
     expect(new Set(results)).toEqual(new Set(['', 'a', 'c']))
+  })
+
+  test('should return an empty string for a huge index on a long string', () => {
+    const data = 'abcdefghijabcdefghijabcdefghijabcdefghijabcdefghij'
+    const huge = charAt(data, 1e21)
+    expect(huge).toEqual('')
+    type test1 = Expect<Equal<typeof huge, ''>>
+
+    const infinite = charAt(data, Infinity as 1e999)
+    expect(infinite).toEqual('')
+    type test2 = Expect<Equal<typeof infinite, ''>>
+  })
+
+  test('should return a string for a branded index', () => {
+    type Index = number & { __brand: 'Index' }
+    const index = 5 as Index
+    const result = charAt('abc', index)
+    expect(result).toEqual('')
+    type test = Expect<Equal<typeof result, string>>
   })
 })

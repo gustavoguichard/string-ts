@@ -74,6 +74,32 @@ namespace NonIntegerPositionTests {
   type testUnion7 = Expect<Equal<EndsWith<'abc', 'c', 3.5 | 1e21>, true>>
 }
 
+namespace LargePositionTypeTests {
+  type test1 = Expect<Equal<EndsWith<'abc', 'c', 1000>, true>>
+  type test2 = Expect<Equal<EndsWith<'abc', 'b', 1000>, false>>
+  type test3 = Expect<Equal<EndsWith<'abc', 'bc', 5000>, true>>
+  type test4 = Expect<Equal<EndsWith<'abc', 'ab', 5000>, false>>
+  type test5 = Expect<Equal<EndsWith<'abc', 'a', -1000>, false>>
+  type test6 = Expect<Equal<EndsWith<'abc', '', -5000>, true>>
+}
+
+namespace StartPositionTypeTests {
+  type Long = 'abcdefghijabcdefghijabcdefghijabcdefghijabcdefghij'
+  type test1 = Expect<Equal<EndsWith<Long, 'a', -1>, false>>
+  type test2 = Expect<Equal<EndsWith<Long, '', -1>, true>>
+  type test3 = Expect<Equal<EndsWith<Long, 'a', 0>, false>>
+  type test4 = Expect<Equal<EndsWith<Long, '', 0>, true>>
+  type test5 = Expect<Equal<EndsWith<Long, 'j', -0.5>, false>>
+  type test6 = Expect<Equal<EndsWith<Long, 'j', -1e999>, false>>
+  type test7 = Expect<Equal<EndsWith<Long, '' | 'a', -1>, boolean>>
+  type test8 = Expect<Equal<EndsWith<Long, 'j', -1 | 1e999>, boolean>>
+
+  type testAny1 = Expect<Equal<EndsWith<any, 'a', -1>, false>>
+  type testAny2 = Expect<Equal<EndsWith<any, '', -1>, true>>
+  type testAny3 = Expect<Equal<EndsWith<any, 'a', 0>, false>>
+  type testAny4 = Expect<Equal<WhenEndsWith<any, 'a', -1>, never>>
+}
+
 namespace EmptySearchTests {
   type test1 = Expect<Equal<EndsWith<'abc', '', number>, true>>
   type test2 = Expect<Equal<EndsWith<'', '', number>, true>>
@@ -138,10 +164,27 @@ describe('endsWith', () => {
       expect(result).toEqual(true)
       type test = Expect<Equal<typeof result, true>>
     })
+    test('should handle a negative offset on a long text', () => {
+      const long = 'abcdefghijabcdefghijabcdefghijabcdefghijabcdefghij'
+      const result = endsWith(long, 'a', -1)
+      expect(result).toEqual(false)
+      type test = Expect<Equal<typeof result, false>>
+      const empty = endsWith(long, '', -1)
+      expect(empty).toEqual(true)
+      type testEmpty = Expect<Equal<typeof empty, true>>
+    })
     test('should return true when the end matches and offset is greater than text length', () => {
       const result = endsWith(text, 'c', 10)
       expect(result).toEqual(true)
       type test = Expect<Equal<typeof result, true>>
+    })
+    test('should treat an offset of any size past the end as the length', () => {
+      const result = endsWith(text, 'c', 1000)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, true>>
+      const other = endsWith(text, 'b', 5000)
+      expect(other).toEqual(false)
+      type testOther = Expect<Equal<typeof other, false>>
     })
   })
 
@@ -549,6 +592,35 @@ describe('endsWithGuard', () => {
         throw new Error('expected the text to end with j at 20')
       }
     })
+    test('narrows a 50-character literal with a negative position', () => {
+      const text = 'abcdefghij'.repeat(5) as
+        | 'abcdefghijabcdefghijabcdefghijabcdefghijabcdefghij'
+        | 'zbcdefghijabcdefghijabcdefghijabcdefghijabcdefghiz'
+      if (endsWithGuard(text, 'j', -1)) {
+        type test = Expect<Equal<typeof text, never>>
+        throw new Error('expected no match with a negative position')
+      } else {
+        type test = Expect<
+          Equal<
+            typeof text,
+            | 'abcdefghijabcdefghijabcdefghijabcdefghijabcdefghij'
+            | 'zbcdefghijabcdefghijabcdefghijabcdefghijabcdefghiz'
+          >
+        >
+        expect(text.endsWith('j', -1)).toBe(false)
+      }
+      if (!endsWithGuard(text, '', -1)) {
+        throw new Error('expected an empty search to match')
+      }
+      type test = Expect<
+        Equal<
+          typeof text,
+          | 'abcdefghijabcdefghijabcdefghijabcdefghijabcdefghij'
+          | 'zbcdefghijabcdefghijabcdefghijabcdefghijabcdefghiz'
+        >
+      >
+      expect(text.endsWith('', -1)).toBe(true)
+    })
     test('narrows a 44-character literal with a position that may be undefined', () => {
       const text = 'abcdefghij'.repeat(4).concat('abcj') as
         | 'abcdefghijabcdefghijabcdefghijabcdefghijabcj'
@@ -619,6 +691,24 @@ describe('endsWithGuard', () => {
     })
     test('returns true for an empty search with a negative position', () => {
       expect(endsWithGuard(text, '', -1)).toBe(true)
+    })
+    test('narrows with a position of any size', () => {
+      const value = 'abc' as 'abc' | 'xyz'
+      if (endsWithGuard(value, 'c', 1000)) {
+        type test = Expect<Equal<typeof value, 'abc'>>
+        expect(value).toBe('abc')
+      } else {
+        type test = Expect<Equal<typeof value, 'xyz'>>
+        throw new Error('expected abc to end with c at 1000')
+      }
+      const other = 'abc' as 'abc' | 'xyz'
+      if (endsWithGuard(other, 'z', 5000)) {
+        type test = Expect<Equal<typeof other, 'xyz'>>
+        throw new Error('expected abc not to end with z at 5000')
+      } else {
+        type test = Expect<Equal<typeof other, 'abc'>>
+        expect(other).toBe('abc')
+      }
     })
   })
 

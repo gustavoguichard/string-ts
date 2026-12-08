@@ -63,6 +63,15 @@ namespace PositionTypeTests {
   type test40 = Expect<Equal<StartsWith<`abc${string}`, 'x', 3 | 3.5>, boolean>>
 }
 
+namespace LargePositionTypeTests {
+  type test1 = Expect<Equal<StartsWith<'abc', 'a', 1000>, false>>
+  type test2 = Expect<Equal<StartsWith<'abc', '', 1000>, true>>
+  type test3 = Expect<Equal<StartsWith<'abc', 'a', 5000>, false>>
+  type test4 = Expect<Equal<StartsWith<'abc', '', 5000>, true>>
+  type test5 = Expect<Equal<StartsWith<'abc', 'a', -1000>, true>>
+  type test6 = Expect<Equal<StartsWith<'abc', 'b', -5000>, false>>
+}
+
 namespace EmptySearchTypeTests {
   type test1 = Expect<Equal<StartsWith<'abc', '', number>, true>>
   type test2 = Expect<Equal<StartsWith<'', '', number>, true>>
@@ -135,6 +144,14 @@ describe('startsWith', () => {
       const result = startsWith(text, 'a', 10)
       expect(result).toEqual(false)
       type test = Expect<Equal<typeof result, false>>
+    })
+    test('should handle an offset of any size', () => {
+      const result = startsWith(text, 'a', 1000)
+      expect(result).toEqual(false)
+      type test = Expect<Equal<typeof result, false>>
+      const empty = startsWith(text, '', 5000)
+      expect(empty).toEqual(true)
+      type testEmpty = Expect<Equal<typeof empty, true>>
     })
   })
 
@@ -394,6 +411,21 @@ describe('startsWithGuard', () => {
     })
     test('honors the position argument', () => {
       expect(startsWithGuard(text, 'b', 1)).toBe(true)
+    })
+    test('narrows with a position of any size', () => {
+      const value = 'abc' as 'abc' | 'xyz'
+      if (startsWithGuard(value, 'a', 1000)) {
+        type test = Expect<Equal<typeof value, never>>
+        throw new Error('expected no match past the end')
+      } else {
+        type test = Expect<Equal<typeof value, 'abc' | 'xyz'>>
+        expect(value).toBe('abc')
+      }
+      if (!startsWithGuard(value, '', 5000)) {
+        throw new Error('expected an empty search to match past the end')
+      }
+      type test = Expect<Equal<typeof value, 'abc' | 'xyz'>>
+      expect(value).toBe('abc')
     })
     test('narrows with a non-integer position', () => {
       const value = 'abc' as 'abc' | 'xyz'

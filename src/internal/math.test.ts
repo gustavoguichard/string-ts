@@ -84,4 +84,34 @@ namespace NormalizeIndexTest {
   >
 }
 
+namespace NormalizePositionTest {
+  type testWhole1 = Expect<Equal<Math.NormalizePosition<0>, 0>>
+  type testWhole2 = Expect<Equal<Math.NormalizePosition<3>, 3>>
+  type testWhole3 = Expect<Equal<Math.NormalizePosition<5000>, 5000>>
+
+  type testNegative1 = Expect<Equal<Math.NormalizePosition<-0>, 0>>
+  type testNegative2 = Expect<Equal<Math.NormalizePosition<-3>, 0>>
+  type testNegative3 = Expect<Equal<Math.NormalizePosition<-5000>, 0>>
+  type testNegative4 = Expect<Equal<Math.NormalizePosition<-1.5>, 0>>
+  type testNegative5 = Expect<Equal<Math.NormalizePosition<-1e-7>, 0>>
+  type testNegative6 = Expect<Equal<Math.NormalizePosition<-1e21>, 0>>
+  type testNegative7 = Expect<Equal<Math.NormalizePosition<-1e999>, 0>>
+
+  type testFraction1 = Expect<Equal<Math.NormalizePosition<1.5>, 1>>
+  type testFraction2 = Expect<Equal<Math.NormalizePosition<0.5>, 0>>
+  type testFraction3 = Expect<Equal<Math.NormalizePosition<1e-7>, 0>>
+
+  type testPastTheEnd1 = Expect<Equal<Math.NormalizePosition<1e21>, 1e999>>
+  type testPastTheEnd2 = Expect<Equal<Math.NormalizePosition<1e999>, 1e999>>
+
+  type testUnion = Expect<
+    Equal<Math.NormalizePosition<-1 | 1.5 | 2>, 0 | 1 | 2>
+  >
+  type testNumber = Expect<Equal<Math.NormalizePosition<number>, number>>
+  type testNever = Expect<Equal<Math.NormalizePosition<never>, never>>
+  type testBranded = Expect<
+    Equal<Math.NormalizePosition<number & { __brand: 'i' }>, number>
+  >
+}
+
 test('dummy test', () => expect(true).toBe(true))

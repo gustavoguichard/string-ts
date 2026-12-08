@@ -50,40 +50,30 @@ export type EndsWith<
 type _EndsWith<T extends string, S extends string, P extends number> = All<
   [IsStringLiteral<S>, IsNumberLiteral<P>]
 > extends true
-  ? _EndsWithAt<T, S, _EndPosition<P>>
+  ? _EndsWithAt<T, S, Math.NormalizePosition<P>>
   : [string] extends [S]
     ? boolean
     : [S, ''] extends ['', S]
       ? true
       : boolean
 
-type _EndPosition<P extends number> = `${P}` extends `-${string}`
-  ? 'negative'
-  : `${P}` extends `${string}e-${string}`
-    ? 0
-    : `${P}` extends `${string}e+${string}` | 'Infinity'
-      ? 'end'
-      : `${P}` extends `${infer W extends number}.${string}`
-        ? W
-        : P
-
 type _EndsWithAt<
   T extends string,
   S extends string,
-  P extends number | 'negative' | 'end',
-> = P extends number
-  ? P extends Length<T>
-    ? IsStringLiteral<T> extends true
-      ? S extends Slice<T, Math.Subtract<Length<T>, Length<S>>, Length<T>>
-        ? true
-        : false
-      : _EndsWithNoPosition<Slice<T, 0, P>, S> // Eg: EndsWith<`abc${string}xyz`, 'c', 3>
-    : _EndsWithNoPosition<Slice<T, 0, P>, S> // P !== T.length, slice
-  : P extends 'end'
-    ? _EndsWithNoPosition<T, S>
-    : S extends ''
+  P extends number,
+> = P extends 1e999
+  ? _EndsWithNoPosition<T, S>
+  : P extends 0
+    ? S extends ''
       ? true
       : false
+    : P extends Length<T>
+      ? IsStringLiteral<T> extends true
+        ? S extends Slice<T, Math.Subtract<Length<T>, Length<S>>, Length<T>>
+          ? true
+          : false
+        : _EndsWithNoPosition<Slice<T, 0, P>, S> // Eg: EndsWith<`abc${string}xyz`, 'c', 3>
+      : _EndsWithNoPosition<Slice<T, 0, P>, S> // P !== T.length, slice
 
 /** Overload of EndsWith without P */
 type _EndsWithNoPosition<T extends string, S extends string> = StartsWith<

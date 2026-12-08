@@ -11,6 +11,7 @@ import type {
   IsNumberLiteral,
   IsStringLiteral,
 } from '../internal/literals.js'
+import type { Math } from '../internal/math.js'
 import type { Slice } from './slice.js'
 
 /**
@@ -43,15 +44,9 @@ export type StartsWith<
           ? false // T ran out, but we still have S
           : boolean // T (or TRest) is not a literal
       : true // Couldn't split S, we've already ruled out non-literal
-    : `${P}` extends `-${string}` | `${string}e-${string}` | `0.${string}`
-      ? StartsWith<T, S>
-      : `${P}` extends `${string}e+${string}` | 'Infinity'
-        ? S extends ''
-          ? true
-          : false
-        : `${P}` extends `${infer W extends number}.${string}`
-          ? StartsWith<Slice<T, W>, S>
-          : StartsWith<Slice<T, P>, S>
+    : Math.NormalizePosition<P> extends 1e999
+      ? StartsWith<'', S>
+      : StartsWith<Slice<T, Math.NormalizePosition<P>>, S>
   : [string] extends [S]
     ? boolean
     : [S, ''] extends ['', S]

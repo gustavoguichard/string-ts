@@ -3,6 +3,7 @@ import type {
   IsNumberLiteral,
   IsStringLiteral,
 } from '../internal/literals.js'
+import type { Math } from '../internal/math.js'
 import type { Split } from './split.js'
 
 /**
@@ -10,6 +11,7 @@ import type { Split } from './split.js'
  * Like `String.prototype.charAt`, a non-integer index is truncated toward zero,
  * and an index that is negative or at/after the string's length gives `''`.
  * Each member of a union of strings or of indices is resolved on its own.
+ * A non-literal index, or a branded one such as `number & { __brand: 'Index' }`, gives `string`.
  * T: The string to get the character from.
  * index: The index of the character.
  * @example CharAt<'hello', 1> // 'e'
@@ -22,33 +24,21 @@ export type CharAt<T extends string, index extends number> = All<
 > extends true
   ? T extends unknown
     ? index extends unknown
-      ? _CharAt<T, _TruncateIndex<index>>
+      ? _CharAt<T, Math.NormalizeIndex<index>>
       : never
     : never
   : string
 
-/** Truncates a literal index toward zero, giving -1 for a negative index or one printed with an exponent, which are never in range */
-type _TruncateIndex<index extends number> =
-  `${index}` extends `${string}e-${string}`
-    ? 0
-    : `${index}` extends `${string}e+${string}` | `${string}Infinity`
-      ? -1
-      : `${index}` extends `-${infer abs}`
-        ? abs extends `0.${string}`
-          ? 0
-          : -1
-        : `${index}` extends `${infer int extends number}.${string}`
-          ? int
-          : index
-
-/** Gets the character of a single literal string at a single truncated index */
-type _CharAt<T extends string, index extends number> = index extends -1
-  ? ''
-  : Split<T>[index] extends infer char extends string
-    ? [char] extends [undefined]
-      ? ''
-      : char
-    : ''
+/** Gets the character of a single literal string at a single whole-number index */
+type _CharAt<T extends string, index extends number> = number extends index
+  ? string
+  : `${index}` extends `-${string}` | 'Infinity'
+    ? ''
+    : Split<T>[index] extends infer char extends string
+      ? [char] extends [undefined]
+        ? ''
+        : char
+      : ''
 
 /**
  * A strongly-typed version of `String.prototype.charAt`.

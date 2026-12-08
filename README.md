@@ -271,9 +271,11 @@ const emptySearch = endsWith('abc', '', -1)
 //    ^ true
 const truncated = endsWith('abc', 'b', 2.5)
 //    ^ true
+const pastTheEnd = endsWith('abc', 'c', 1000)
+//    ^ true
 ```
 
-A negative position is clamped to 0, like the native method, so only an empty search string matches. A non-integer position is truncated toward zero (`2.5` behaves as `2`), and a position past the end of the text (such as `1e21`) behaves as its length. An empty search string always matches, so `endsWith('abc', '', position)` is `true` even when `position` is a `number`.
+A position can be of any size. A negative position is clamped to 0, like the native method, so only an empty search string matches. A non-integer position is truncated toward zero (`2.5` behaves as `2`), and a position past the end of the text (such as `1000` or `1e21`) behaves as its length. An empty search string always matches, so `endsWith('abc', '', position)` is `true` even when `position` is a `number`.
 
 _See [`endsWithGuard`](#endswithguard) for a [type-guard](#type-guards) counterpart that narrows the input string instead of returning a boolean._
 
@@ -288,12 +290,14 @@ const result = includes('abcde', 'bcd')
 //    ^ true
 const fromPosition = includes('abcde', 'a', 1.5)
 //    ^ false
+const pastTheEnd = includes('abcde', 'e', 1000)
+//    ^ false
 declare const search: 'ab' | 'ba'
 const eitherSearch = includes('ab', search)
 //    ^ boolean
 ```
 
-The position works as in the native method: a negative position is clamped to 0 and a non-integer one is truncated. A union of texts, searches or positions gives the result of each member, so it is `boolean` when they disagree.
+The position works as in the native method: it can be of any size, a negative position is clamped to 0 and a non-integer one is truncated. A union of texts, searches or positions gives the result of each member, so it is `boolean` when they disagree.
 
 _See [`includesGuard`](#includesguard) for a [type-guard](#type-guards) counterpart that narrows the input string instead of returning a boolean._
 
@@ -452,7 +456,7 @@ const result = split(str, '-')
 ### startsWith
 
 This function is a strongly-typed counterpart of `String.prototype.startsWith`.
-Like the native method, a negative position is clamped to `0` and a non-integer position is truncated toward zero.
+Like the native method, a position can be of any size, a negative position is clamped to `0` and a non-integer position is truncated toward zero.
 An empty search string always matches, so `startsWith('abc', '', position)` is `true` even when `position` is a `number`.
 
 ```ts
@@ -462,6 +466,8 @@ const result = startsWith('abc', 'a')
 //    ^ true
 const fromPosition = startsWith('abc', 'b', 1.5)
 //    ^ true
+const pastTheEnd = startsWith('abc', 'a', 1000)
+//    ^ false
 ```
 
 _See [`startsWithGuard`](#startswithguard) for a [type-guard](#type-guards) counterpart that narrows the input string instead of returning a boolean._
@@ -795,7 +801,7 @@ const noRoom = truncate(str, 2)
 
 When the maximum length is smaller than the omission there is no room for the sentence, so only the omission is returned.
 
-A non-integer maximum length is rounded down. Unions are truncated member by member, so the result holds every possible outcome:
+A non-integer maximum length is rounded down. `Infinity` keeps the whole sentence, but it is typed `number`, so the result is typed `string` unless the length is typed `1e999`. Unions are truncated member by member, so the result holds every possible outcome:
 
 ```ts
 const fractional = truncate(str, 8.5)
