@@ -89,6 +89,32 @@ describe('String.prototype.endsWith', () => {
     expect(result).toEqual(expected)
     type test = Expect<Equal<typeof result, typeof expected>>
   })
+
+  test('a union of searches is checked per member', () => {
+    const result = 'abc'.endsWith('c' as 'c' | 'x')
+    expect(result).toEqual(true)
+    type test = Expect<Equal<typeof result, boolean>>
+  })
+
+  test('known limitation: a position typed 2 | undefined is read as 2', () => {
+    const position = undefined as 2 | undefined
+    const result = 'abc'.endsWith('b', position)
+    expect(result).toEqual(false)
+    type test = Expect<Equal<typeof result, true>>
+  })
+
+  test('a position typed number | undefined gives boolean', () => {
+    const position = undefined as number | undefined
+    const result = 'abc'.endsWith('b', position)
+    expect(result).toEqual(false)
+    type test = Expect<Equal<typeof result, boolean>>
+  })
+
+  test('a fractional position gives boolean', () => {
+    const result = 'abc'.endsWith('b', 2.5)
+    expect(result).toEqual(true)
+    type test = Expect<Equal<typeof result, boolean>>
+  })
 })
 
 describe('String.prototype.includes', () => {
@@ -118,6 +144,42 @@ describe('String.prototype.includes', () => {
     const expected = false
     expect(result).toEqual(expected)
     type test = Expect<Equal<typeof result, typeof expected>>
+  })
+
+  test('a union of searches is checked per member', () => {
+    const result = 'abc'.includes('a' as 'a' | 'x')
+    expect(result).toEqual(true)
+    type test = Expect<Equal<typeof result, boolean>>
+  })
+
+  test('known limitation: a position typed 1 | undefined is read as 1', () => {
+    const position = undefined as 1 | undefined
+    const result = 'abc'.includes('a', position)
+    expect(result).toEqual(true)
+    type test = Expect<Equal<typeof result, false>>
+  })
+
+  test('a position typed number | undefined gives boolean', () => {
+    const position = undefined as number | undefined
+    const result = 'abc'.includes('a', position)
+    expect(result).toEqual(true)
+    type test = Expect<Equal<typeof result, boolean>>
+  })
+
+  test('a negative position is clamped to 0', () => {
+    const result = 'abc'.includes('a', -1)
+    const expected = true
+    expect(result).toEqual(expected)
+    type test = Expect<Equal<typeof result, typeof expected>>
+  })
+
+  test('a fractional position gives boolean, or true for an empty search', () => {
+    const result = 'abc'.includes('b', 1.5)
+    expect(result).toEqual(true)
+    type test1 = Expect<Equal<typeof result, boolean>>
+    const empty = 'abc'.includes('', 1.5)
+    expect(empty).toEqual(true)
+    type test2 = Expect<Equal<typeof empty, true>>
   })
 })
 
@@ -297,6 +359,32 @@ describe('String.prototype.startsWith', () => {
     expect(result).toEqual(expected)
     type test = Expect<Equal<typeof result, typeof expected>>
   })
+
+  test('a negative position in a union is clamped to 0', () => {
+    const result = 'abc'.startsWith('a', -1 as -1 | 1)
+    expect(result).toEqual(true)
+    type test = Expect<Equal<typeof result, boolean>>
+  })
+
+  test('known limitation: a position typed 1 | undefined is read as 1', () => {
+    const position = undefined as 1 | undefined
+    const result = 'abc'.startsWith('b', position)
+    expect(result).toEqual(false)
+    type test = Expect<Equal<typeof result, true>>
+  })
+
+  test('a position typed number | undefined gives boolean', () => {
+    const position = undefined as number | undefined
+    const result = 'abc'.startsWith('b', position)
+    expect(result).toEqual(false)
+    type test = Expect<Equal<typeof result, boolean>>
+  })
+
+  test('a fractional position gives boolean', () => {
+    const result = 'abc'.startsWith('b', 1.5)
+    expect(result).toEqual(true)
+    type test = Expect<Equal<typeof result, boolean>>
+  })
 })
 
 describe('String.prototype.toLowerCase', () => {
@@ -378,5 +466,49 @@ describe('String.prototype.slice with a number index', () => {
     const result3 = text.slice(index, 4)
     expect(result3).toEqual('cd')
     type test3 = Expect<Equal<typeof result3, string>>
+  })
+})
+
+describe('String.prototype position methods as values', () => {
+  test('are assignable to a function type with an optional position', () => {
+    type Check = (this: string, search: string, position?: number) => boolean
+    const checks: Check[] = [
+      String.prototype.includes,
+      String.prototype.startsWith,
+      String.prototype.endsWith,
+    ]
+    expect(checks.map((check) => check.call('abc', 'b', 1))).toEqual([
+      true,
+      true,
+      false,
+    ])
+  })
+
+  test('can be bound and passed as a callback typed with an optional position', () => {
+    const run = (fn: (search: string, position?: number) => boolean) =>
+      fn('b', 1)
+    expect(run('abc'.includes.bind('abc'))).toBe(true)
+    expect(run('abc'.startsWith.bind('abc'))).toBe(true)
+    expect(run('abc'.endsWith.bind('abc'))).toBe(false)
+  })
+
+  test('can be called with their spread Parameters', () => {
+    const text = 'abc' as string
+    const includes = (...args: Parameters<typeof text.includes>) =>
+      text.includes(...args)
+    const startsWith = (...args: Parameters<typeof text.startsWith>) =>
+      text.startsWith(...args)
+    const endsWith = (...args: Parameters<typeof text.endsWith>) =>
+      text.endsWith(...args)
+    expect([includes('b', 1), startsWith('b', 1), endsWith('b', 2)]).toEqual([
+      true,
+      true,
+      true,
+    ])
+    expect([includes('a'), startsWith('b'), endsWith('b')]).toEqual([
+      true,
+      false,
+      false,
+    ])
   })
 })

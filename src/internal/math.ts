@@ -25,6 +25,22 @@ namespace Math {
     T extends string,
     I extends number,
   > = IsNegative<I> extends false ? I : Subtract<Length<T>, Abs<I>>
+
+  export type Index<I extends number> = I extends unknown
+    ? `${I}` extends `${bigint}`
+      ? `${I}` extends `${'' | '-'}${bigint}${bigint}${bigint}${bigint}${string}`
+        ? number
+        : `${I}` extends `${infer N extends number}`
+          ? N
+          : number
+      : number
+    : never
+
+  export type Position<P extends number> = P extends unknown
+    ? `${P}` extends `-${bigint}`
+      ? 0
+      : Index<P>
+    : never
 }
 
 export type { Math }

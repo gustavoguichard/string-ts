@@ -49,7 +49,7 @@ declare global {
     includes<
       const S extends string,
       const T extends string,
-      P extends number = 0,
+      P extends number | undefined = 0,
     >(this: S, searchString: T, position?: P): Includes<S, T, P>
 
     padEnd<
@@ -102,7 +102,7 @@ declare global {
     startsWith<
       const S extends string,
       const T extends string,
-      P extends number = 0,
+      P extends number | undefined = 0,
     >(this: S, searchString: T, position?: P): StartsWith<S, T, P>
 
     toLowerCase<const S extends string>(this: S): Lowercase<S>

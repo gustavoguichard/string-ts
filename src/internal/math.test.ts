@@ -23,6 +23,27 @@ namespace MathTest {
   type testGetPositiveIndex2 = Expect<
     Equal<Math.GetPositiveIndex<string, -1>, number>
   >
+
+  type testIndex1 = Expect<Equal<Math.Index<-999 | 0 | 999>, -999 | 0 | 999>>
+  type testIndex2 = Expect<Equal<Math.Index<1000>, number>>
+  type testIndex3 = Expect<Equal<Math.Index<-1000>, number>>
+  type testIndex4 = Expect<Equal<Math.Index<1.5>, number>>
+  type testIndex5 = Expect<Equal<Math.Index<1e21>, number>>
+  type testIndex6 = Expect<Equal<Math.Index<number & { __brand: 'x' }>, number>>
+  type testIndex7 = Expect<Equal<Math.Index<10000>, number>>
+  type testIndex8 = Expect<Equal<Math.Index<100000>, number>>
+  type testIndex9 = Expect<Equal<Math.Index<20000>, number>>
+  type testIndex10 = Expect<Equal<Math.Index<10100>, number>>
+  type testIndex11 = Expect<Equal<Math.Index<1e20>, number>>
+  type testIndex12 = Expect<Equal<Math.Index<-10000>, number>>
+  type testIndex13 = Expect<Equal<Math.Index<-100000>, number>>
+
+  type testPosition1 = Expect<Equal<Math.Position<-1000 | 2>, 0 | 2>>
+  type testPosition2 = Expect<Equal<Math.Position<-0.5>, number>>
+  type testPosition3 = Expect<Equal<Math.Position<1000>, number>>
+  type testPosition4 = Expect<Equal<Math.Position<10000>, number>>
+  type testPosition5 = Expect<Equal<Math.Position<1e20>, number>>
+  type testPosition6 = Expect<Equal<Math.Position<-10000>, 0>>
 }
 
 test('dummy test', () => expect(true).toBe(true))
