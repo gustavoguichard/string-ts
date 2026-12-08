@@ -46,11 +46,22 @@ declare global {
       P extends number | undefined = undefined,
     >(this: S, searchString: T, index?: P): EndsWith<S, T, P>
 
+    includes<const S extends string, const T extends string>(
+      this: S,
+      searchString: T
+    ): Includes<S, T>
+
     includes<
       const S extends string,
       const T extends string,
-      P extends number = 0,
-    >(this: S, searchString: T, position?: P): Includes<S, T, P>
+      P extends number | undefined,
+    >(
+      this: S,
+      searchString: T,
+      position: P
+    ): Includes<S, T, P extends number ? P : 0>
+
+    includes(searchString: string, position?: number): boolean
 
     padEnd<
       const S extends string,

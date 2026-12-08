@@ -272,7 +272,14 @@ import { includes } from 'string-ts'
 
 const result = includes('abcde', 'bcd')
 //    ^ true
+const fromPosition = includes('abcde', 'a', 1.5)
+//    ^ false
+declare const search: 'ab' | 'ba'
+const eitherSearch = includes('ab', search)
+//    ^ boolean
 ```
+
+The position works as in the native method: a negative position is clamped to 0 and a non-integer one is truncated. A union of texts, searches or positions gives the result of each member, so it is `boolean` when they disagree.
 
 _See [`includesGuard`](#includesguard) for a [type-guard](#type-guards) counterpart that narrows the input string instead of returning a boolean._
 

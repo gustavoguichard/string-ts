@@ -13,6 +13,87 @@ namespace TypeTests {
   type test5 = Expect<Equal<Includes<'abcde' | 'xbcdy', 'bcd'>, true>>
 }
 
+namespace UnionTypeTests {
+  type test1 = Expect<Equal<Includes<'ab', 'ab' | 'ba'>, boolean>>
+  type test2 = Expect<Equal<Includes<'ab', 'a' | 'b'>, true>>
+  type test3 = Expect<Equal<Includes<'ab', 'c' | 'ba'>, false>>
+  type test4 = Expect<Equal<Includes<'ab', 'a', -1 | 2>, boolean>>
+  type test5 = Expect<Equal<Includes<'ab', 'a', -1 | -5>, true>>
+  type test6 = Expect<Equal<Includes<'ab', 'b', 0 | 1.5>, true>>
+  type test7 = Expect<Equal<Includes<'ab', 'a', 0.5 | 1>, boolean>>
+  type test8 = Expect<
+    Equal<Includes<'abc' | 'cab', 'ab' | 'ca', -1 | 1.5>, boolean>
+  >
+  type test9 = Expect<Equal<Includes<'abc' | 'bac', 'c' | '', -1 | 1>, true>>
+}
+
+namespace PositionTypeTests {
+  type test1 = Expect<Equal<Includes<'abc', 'b', 1.5>, true>>
+  type test2 = Expect<Equal<Includes<'abc', 'a', 1.5>, false>>
+  type test3 = Expect<Equal<Includes<'abc', 'a', -0.5>, true>>
+  type test4 = Expect<Equal<Includes<'abc', 'c', 2.7>, true>>
+  type test5 = Expect<Equal<Includes<'abc', 'a', 0.5>, true>>
+  type test6 = Expect<Equal<Includes<'abc', '', 9.5>, true>>
+  type test7 = Expect<Equal<Includes<'abc', 'c', 9.5>, false>>
+  type test8 = Expect<Equal<Includes<'abc', 'a', 1e-7>, true>>
+  type test9 = Expect<Equal<Includes<'abc', 'a', 1e21>, false>>
+  type test10 = Expect<Equal<Includes<'abc', '', 1e21>, true>>
+  type test11 = Expect<Equal<Includes<'abc', 'a', -1e21>, true>>
+  type test12 = Expect<Equal<Includes<'abc', '', 10>, true>>
+  type test13 = Expect<Equal<Includes<'', '', -3>, true>>
+  type test14 = Expect<Equal<Includes<'abc', 'a', number>, boolean>>
+  type test15 = Expect<Equal<Includes<'abc', 'z', number>, false>>
+  type test16 = Expect<Equal<Includes<'abc', '', number>, true>>
+  type test17 = Expect<Equal<Includes<string, 'a', 0.5>, boolean>>
+  type test18 = Expect<Equal<Includes<Uppercase<string>, 'A', 0.5>, boolean>>
+}
+
+namespace NonLiteralTypeTests {
+  type test1 = Expect<Equal<Includes<`abc${string}`, 'b'>, true>>
+  type test2 = Expect<Equal<Includes<`abc${string}`, 'z'>, boolean>>
+  type test3 = Expect<Equal<Includes<`${string}abc`, 'z'>, boolean>>
+  type test4 = Expect<Equal<Includes<`abc${string}`, 'c', 1>, true>>
+  type test5 = Expect<Equal<Includes<`abc${string}`, 'a', 1>, boolean>>
+  type test6 = Expect<Equal<Includes<Uppercase<string>, 'a'>, false>>
+  type test7 = Expect<Equal<Includes<Uppercase<string>, 'A'>, boolean>>
+  type test8 = Expect<Equal<Includes<Lowercase<string>, 'A'>, false>>
+  type test9 = Expect<Equal<Includes<Lowercase<string>, 'a'>, boolean>>
+  type test10 = Expect<Equal<Includes<`${number}`, '1'>, boolean>>
+  type test11 = Expect<Equal<Includes<'abc', `a${string}`>, boolean>>
+  type test12 = Expect<Equal<Includes<'abc', `z${string}`>, false>>
+  type test13 = Expect<Equal<Includes<'abc', `a${string}`, 1>, false>>
+  type test14 = Expect<Equal<Includes<'ab1', `${number}`>, boolean>>
+  type test15 = Expect<Equal<Includes<'ABC', Uppercase<string>>, boolean>>
+  type test16 = Expect<Equal<Includes<`abc${string}`, 'x', 3.5>, boolean>>
+  type test17 = Expect<Equal<Includes<`abc${string}`, 'a', 3 | 3.5>, boolean>>
+}
+
+namespace SegmentTypeTests {
+  type test1 = Expect<Equal<Includes<'', `${string}c`>, false>>
+  type test2 = Expect<Equal<Includes<'abc', `${string}a`, 1>, false>>
+  type test3 = Expect<Equal<Includes<'abc', `${string}c`, 3>, false>>
+  type test4 = Expect<Equal<Includes<'abc', `${string}x${string}`>, false>>
+  type test5 = Expect<Equal<Includes<Uppercase<string>, `${string}c`>, false>>
+  type test6 = Expect<Equal<Includes<'abc', `a${number}c`>, boolean>>
+  type test7 = Expect<Equal<Includes<'abc', `a${string}c`>, boolean>>
+  type test8 = Expect<Equal<Includes<'abc', `${string}b${string}`>, boolean>>
+  type test9 = Expect<Equal<Includes<'a1c', `a${number}c`>, boolean>>
+  type test10 = Expect<Equal<Includes<'ab', `${Uppercase<string>}b`>, boolean>>
+  type test11 = Expect<Equal<Includes<`x${string}`, `${string}y`>, boolean>>
+}
+
+namespace CompatTypeTests {
+  type test1 = Expect<
+    Equal<['abc', 'b'] extends Parameters<typeof includes> ? true : false, true>
+  >
+  type test2 = Expect<
+    Equal<
+      ['abc', 'b'] extends Parameters<typeof includesGuard> ? true : false,
+      true
+    >
+  >
+}
+
 describe('includes', () => {
   const text = 'abcde'
 
@@ -58,6 +139,128 @@ describe('includes', () => {
       expect(result).toEqual(false)
       type test = Expect<Equal<typeof result, false>>
     })
+    test('should find an empty search when the offset is past the end', () => {
+      const result = includes(text, '', 10)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, true>>
+    })
+  })
+
+  describe('with non-integer offset', () => {
+    test('should truncate the offset', () => {
+      const result = includes(text, 'bcd', 1.5)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, true>>
+    })
+    test('should return false when the truncated offset skips the search', () => {
+      const result = includes(text, 'a', 1.5)
+      expect(result).toEqual(false)
+      type test = Expect<Equal<typeof result, false>>
+    })
+    test('should treat a small negative offset as 0', () => {
+      const result = includes(text, 'a', -0.5)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, true>>
+    })
+    test('should treat a tiny exponent offset as 0', () => {
+      const result = includes(text, 'a', 1e-7)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, true>>
+    })
+    test('should treat a huge exponent offset as past the end', () => {
+      const result = includes(text, 'e', 1e21)
+      expect(result).toEqual(false)
+      type test = Expect<Equal<typeof result, false>>
+    })
+  })
+
+  describe('with a position that may be undefined', () => {
+    test('should resolve the undefined member as position 0', () => {
+      const position = undefined as 1.5 | undefined
+      const result = includes('abc', 'a', position)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, boolean>>
+    })
+    test('should resolve a whole-number position with undefined', () => {
+      const position = 2 as 2 | undefined
+      const result = includes('abc', 'a', position)
+      expect(result).toEqual(false)
+      type test = Expect<Equal<typeof result, boolean>>
+    })
+    test('should keep a literal when both cases agree', () => {
+      const position = undefined as 2 | undefined
+      const result = includes('abc', 'c', position)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, true>>
+    })
+    test('should treat an explicit undefined as position 0', () => {
+      const result = includes('abc', 'a', undefined)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, true>>
+    })
+    test('should search from 0 without a position', () => {
+      const result = includes('abc', 'a')
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, true>>
+    })
+  })
+
+  describe('with indirect calls', () => {
+    test('should accept call with two arguments', () => {
+      const result = includes.call(undefined, 'abc', 'b')
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, boolean>>
+    })
+    test('should accept call with a position', () => {
+      const result = includes.call(undefined, 'abc', 'b', 2)
+      expect(result).toEqual(false)
+      type test = Expect<Equal<typeof result, boolean>>
+    })
+    test('should accept apply and bind', () => {
+      expect(includes.apply(undefined, ['abc', 'b'])).toEqual(true)
+      expect(includes.bind(undefined, 'abc')('b')).toEqual(true)
+    })
+    test('should accept its own parameters as a tuple', () => {
+      const args: Parameters<typeof includes> = ['abc', 'b']
+      const result = includes(...args)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, boolean>>
+    })
+    test('should accept a spread position that may be missing', () => {
+      const rest = [] as [] | [number]
+      const result = includes('abc', 'b', ...rest)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, boolean>>
+    })
+    test('should be usable by a generic higher-order function', () => {
+      const run = <A extends unknown[], R>(fn: (...args: A) => R, ...args: A) =>
+        fn(...args)
+      const result = run(includes, 'abc', 'b')
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, boolean>>
+    })
+  })
+
+  describe('with unions', () => {
+    test('should resolve each search on its own', () => {
+      const search = 'ba' as 'ab' | 'ba'
+      const result = includes('ab', search)
+      expect(result).toEqual(false)
+      type test = Expect<Equal<typeof result, boolean>>
+    })
+    test('should resolve each position on its own', () => {
+      const position = 2 as -1 | 2
+      const result = includes('ab', 'a', position)
+      expect(result).toEqual(false)
+      type test = Expect<Equal<typeof result, boolean>>
+    })
+    test('should keep a literal when every member agrees', () => {
+      const search = 'b' as 'a' | 'b'
+      const position = -1 as -1 | 0.5
+      const result = includes('ab', search, position)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, true>>
+    })
   })
 })
 
@@ -75,6 +278,14 @@ namespace GuardTypeTests {
   // honors the position argument
   type test6 = Expect<Equal<WhenIncludes<'abcde', 'a', 1>, never>>
   type test7 = Expect<Equal<WhenIncludes<'abcde', 'c', 1>, 'abcde'>>
+  type test8 = Expect<Equal<WhenIncludes<'ab' | 'xy', 'ba' | 'ab'>, 'ab'>>
+  type test9 = Expect<
+    Equal<WhenIncludes<'ab' | 'ba', 'a', -1 | 1>, 'ab' | 'ba'>
+  >
+  type test10 = Expect<Equal<WhenIncludes<'ab' | 'ba', 'a', 1.5>, 'ba'>>
+  type test11 = Expect<
+    Equal<WhenIncludes<`ab${string}` | 'xy', 'z'>, `ab${string}`>
+  >
 }
 
 describe('includesGuard', () => {
@@ -96,6 +307,56 @@ describe('includesGuard', () => {
           Equal<typeof reportType, 'HouseFirstReading' | 'CurrentStatus'>
         >
       }
+    })
+  })
+
+  describe('with a position that may be undefined', () => {
+    test('keeps the members that include the search in either case', () => {
+      const text = 'abc' as 'abc' | 'bca' | 'xyz'
+      const position = undefined as 1.5 | undefined
+
+      if (includesGuard(text, 'a', position)) {
+        type test = Expect<Equal<typeof text, 'abc' | 'bca'>>
+        expect(text).toBe('abc')
+      } else {
+        type test = Expect<Equal<typeof text, 'xyz'>>
+        throw new Error('unreachable')
+      }
+    })
+    test('drops a member only when both cases exclude it', () => {
+      const text = 'xyz' as 'abc' | 'xyz'
+      const position = 2 as 2 | undefined
+
+      if (includesGuard(text, 'a', position)) {
+        type test = Expect<Equal<typeof text, 'abc'>>
+        throw new Error('unreachable')
+      } else {
+        type test = Expect<Equal<typeof text, 'xyz'>>
+        expect(text).toBe('xyz')
+      }
+    })
+    test('treats an explicit undefined as position 0', () => {
+      const text = 'abc' as 'abc' | 'xyz'
+
+      if (includesGuard(text, 'a', undefined)) {
+        type test = Expect<Equal<typeof text, 'abc'>>
+        expect(text).toBe('abc')
+      } else {
+        type test = Expect<Equal<typeof text, 'xyz'>>
+        throw new Error('unreachable')
+      }
+    })
+  })
+
+  describe('with indirect calls', () => {
+    test('accepts call with two arguments', () => {
+      const result = includesGuard.call(undefined, 'abc', 'b')
+      expect(result).toBe(true)
+      type test = Expect<Equal<typeof result, boolean>>
+    })
+    test('accepts its own parameters as a tuple', () => {
+      const args: Parameters<typeof includesGuard> = ['abc', 'b']
+      expect(includesGuard(...args)).toBe(true)
     })
   })
 
