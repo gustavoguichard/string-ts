@@ -74,6 +74,25 @@ namespace NonIntegerPositionTests {
   type testUnion7 = Expect<Equal<EndsWith<'abc', 'c', 3.5 | 1e21>, true>>
 }
 
+namespace EmptySearchTests {
+  type test1 = Expect<Equal<EndsWith<'abc', '', number>, true>>
+  type test2 = Expect<Equal<EndsWith<'', '', number>, true>>
+  type test3 = Expect<Equal<EndsWith<'ab' | 'abc', '', number>, true>>
+  type test4 = Expect<Equal<EndsWith<string, '', number>, true>>
+  type test5 = Expect<Equal<EndsWith<`a${string}`, '', number>, true>>
+  type test6 = Expect<Equal<EndsWith<'abc', '', number | undefined>, true>>
+  type test7 = Expect<Equal<EndsWith<string, '', number | undefined>, true>>
+  type test8 = Expect<Equal<EndsWith<'abc', '' | 'a', number>, boolean>>
+  type test9 = Expect<Equal<EndsWith<'abc', string, number>, boolean>>
+  type test10 = Expect<Equal<EndsWith<'abc', 'c', number>, boolean>>
+  type test11 = Expect<
+    Equal<WhenEndsWith<'abc' | 'xyz', '', number>, 'abc' | 'xyz'>
+  >
+  type test12 = Expect<Equal<EndsWith<'abc', any, number>, boolean>>
+  type test13 = Expect<Equal<EndsWith<'abc', any, 1>, boolean>>
+  type test14 = Expect<Equal<EndsWith<'abc', any, number | undefined>, boolean>>
+}
+
 describe('endsWith', () => {
   const text = 'abc'
 
@@ -183,6 +202,27 @@ describe('endsWith', () => {
       const misses = endsWith(text, 'b', undefined)
       expect(misses).toEqual(false)
       type test2 = Expect<Equal<typeof misses, false>>
+    })
+  })
+
+  describe('with an empty search', () => {
+    test('should return true whatever the position is', () => {
+      for (const position of [-1, 0, 1.5, 3, 1e21, Number.NaN]) {
+        expect(text.endsWith('', position)).toEqual(true)
+      }
+      const position = 1.5 as number
+      const result = endsWith(text, '', position)
+      expect(result).toEqual(true)
+      type test1 = Expect<Equal<typeof result, true>>
+      const maybe = endsWith(text, '', undefined as number | undefined)
+      expect(maybe).toEqual(true)
+      type test2 = Expect<Equal<typeof maybe, true>>
+    })
+    test('should return a boolean for an any search', () => {
+      const search: any = 'a'
+      const result = endsWith(text, search, 1.5 as number)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, boolean>>
     })
   })
 
@@ -298,6 +338,44 @@ describe('endsWithGuard', () => {
       } else {
         type test = Expect<Equal<typeof reportType, never>>
       }
+    })
+    test('keeps every member for an empty search with a number position', () => {
+      const reportType = 'HouseCalendar' as
+        | 'HouseCalendar'
+        | 'HouseFirstReading'
+      const position = 3 as number
+
+      if (endsWithGuard(reportType, '', position)) {
+        type test = Expect<
+          Equal<typeof reportType, 'HouseCalendar' | 'HouseFirstReading'>
+        >
+        expect(reportType.endsWith('', position)).toBe(true)
+      } else {
+        type test = Expect<Equal<typeof reportType, never>>
+      }
+    })
+    test('narrows to the plain union with a generic search', () => {
+      const pick = <S extends string>(
+        text: 'abc' | 'xyz',
+        search: S,
+        position: number
+      ) => {
+        if (endsWithGuard(text, search, position)) {
+          switch (text) {
+            case 'abc':
+              return 1
+            case 'xyz':
+              return 2
+            default: {
+              const unreachable: never = text
+              return unreachable
+            }
+          }
+        }
+        return 0
+      }
+      expect(pick('abc', 'b', 2)).toBe(1)
+      expect(pick('xyz', 'b', 2)).toBe(0)
     })
     test('narrows with a non-integer position', () => {
       const reportType = 'HouseCalendar' as 'HouseCalendar' | 'SenateCalendar'

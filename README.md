@@ -265,7 +265,7 @@ const truncated = endsWith('abc', 'b', 2.5)
 //    ^ true
 ```
 
-A negative position is clamped to 0, like the native method, so only an empty search string matches. A non-integer position is truncated toward zero (`2.5` behaves as `2`), and a position past the end of the text (such as `1e21`) behaves as its length.
+A negative position is clamped to 0, like the native method, so only an empty search string matches. A non-integer position is truncated toward zero (`2.5` behaves as `2`), and a position past the end of the text (such as `1e21`) behaves as its length. An empty search string always matches, so `endsWith('abc', '', position)` is `true` even when `position` is a `number`.
 
 _See [`endsWithGuard`](#endswithguard) for a [type-guard](#type-guards) counterpart that narrows the input string instead of returning a boolean._
 
