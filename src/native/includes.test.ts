@@ -124,6 +124,28 @@ describe('includes', () => {
       type test = Expect<Equal<typeof result, boolean>>
     })
   })
+
+  describe('with an explicit undefined position', () => {
+    test('should search from the start', () => {
+      const result = includes(text, 'a', undefined)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, true>>
+    })
+  })
+
+  describe('as a value', () => {
+    type Check = (text: string, search: string, position?: number) => boolean
+    test('is assignable to a function type with an optional position', () => {
+      const check: Check = includes
+      const checks: Record<string, Check> = { includes }
+      expect(check('abc', 'b', 1)).toBe(true)
+      expect(checks.includes('abc', 'a', 1)).toBe(false)
+    })
+    test('can be passed as a callback typed with an optional position', () => {
+      const run = (fn: Check) => fn('abc', 'c', 2)
+      expect(run(includes)).toBe(true)
+    })
+  })
 })
 
 namespace GuardTypeTests {

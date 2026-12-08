@@ -53,7 +53,7 @@ export function includes<
   T extends string,
   S extends string,
   P extends number | undefined = 0,
->(text: T, search: S, ...[position]: [] | [position: P]) {
+>(text: T, search: S, ...[position]: [] | [position: P] | [position?: P]) {
   return text.includes(search, position) as Includes<T, S, P>
 }
 

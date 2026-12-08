@@ -46,7 +46,7 @@ export function endsWith<
   T extends string,
   S extends string,
   P extends number | undefined = undefined,
->(text: T, search: S, ...[position]: [] | [position: P]) {
+>(text: T, search: S, ...[position]: [] | [position: P] | [position?: P]) {
   return text.endsWith(search, position) as EndsWith<T, S, P>
 }
 

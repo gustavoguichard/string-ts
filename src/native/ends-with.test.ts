@@ -152,6 +152,28 @@ describe('endsWith', () => {
       type test = Expect<Equal<typeof result, boolean>>
     })
   })
+
+  describe('with an explicit undefined position', () => {
+    test('should check against the end of the text', () => {
+      const result = endsWith(text, 'b', undefined)
+      expect(result).toEqual(false)
+      type test = Expect<Equal<typeof result, false>>
+    })
+  })
+
+  describe('as a value', () => {
+    type Check = (text: string, search: string, position?: number) => boolean
+    test('is assignable to a function type with an optional position', () => {
+      const check: Check = endsWith
+      const checks: Record<string, Check> = { endsWith }
+      expect(check('abc', 'b', 2)).toBe(true)
+      expect(checks.endsWith('abc', 'c', 2)).toBe(false)
+    })
+    test('can be passed as a callback typed with an optional position', () => {
+      const run = (fn: Check) => fn('abc', 'b', 2)
+      expect(run(endsWith)).toBe(true)
+    })
+  })
 })
 
 namespace GuardTypeTests {

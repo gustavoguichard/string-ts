@@ -60,7 +60,7 @@ export function startsWith<
   T extends string,
   S extends string,
   P extends number | undefined = 0,
->(text: T, search: S, ...[position]: [] | [position: P]) {
+>(text: T, search: S, ...[position]: [] | [position: P] | [position?: P]) {
   return text.startsWith(search, position) as StartsWith<T, S, P>
 }
 
