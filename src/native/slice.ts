@@ -78,24 +78,22 @@ type _Slice<
 type _SliceStart<
   T extends string,
   startIndex extends number,
-  _result extends string = '',
-> = IsNumberLiteral<startIndex> extends true
-  ? T extends `${infer head}${infer rest}`
-    ? IsStringLiteral<head> extends true
-      ? startIndex extends 0
-        ? T
-        : _SliceStart<
-            rest,
-            Math.Subtract<Math.GetPositiveIndex<T, startIndex>, 1>,
-            _result
-          >
-      : string
-    : IsStringLiteral<T> extends true
-      ? _result
-      : startIndex extends 0
-        ? T
+  _dropped extends unknown[] = [],
+> = startIndex extends unknown
+  ? IsNumberLiteral<startIndex> extends true
+    ? T extends `${infer head}${infer rest}`
+      ? IsStringLiteral<head> extends true
+        ? _dropped['length'] extends startIndex
+          ? T
+          : _SliceStart<rest, startIndex, [..._dropped, unknown]>
         : string
-  : string
+      : IsStringLiteral<T> extends true
+        ? ''
+        : _dropped['length'] extends startIndex
+          ? T
+          : string
+    : string
+  : never
 
 /**
  * A strongly-typed version of `String.prototype.slice`.
