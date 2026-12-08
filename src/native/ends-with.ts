@@ -26,7 +26,8 @@ import type { StartsWith } from './starts-with.js'
  * position past the end (such as `1e21`) behaves as the length of the text.
  * When a position is given, each member of a union of texts is checked
  * against its own length, and each member of a union of positions (including
- * `undefined`) is resolved on its own.
+ * `undefined`) is resolved on its own. An empty search string always matches,
+ * so the result is `true` for `''` even when the position is a `number`.
  * T: The string to check.
  * S: The string to check against.
  * P: The position the search should end.
@@ -50,7 +51,11 @@ type _EndsWith<T extends string, S extends string, P extends number> = All<
   [IsStringLiteral<S>, IsNumberLiteral<P>]
 > extends true
   ? _EndsWithAt<T, S, _EndPosition<P>>
-  : boolean
+  : [string] extends [S]
+    ? boolean
+    : [S, ''] extends ['', S]
+      ? true
+      : boolean
 
 type _EndPosition<P extends number> = `${P}` extends `-${string}`
   ? 'negative'
