@@ -4,6 +4,7 @@ import type { Math } from '../internal/math.js'
 /**
  * Slices a string from a startIndex to an endIndex.
  * Negative indices count from the end and are clamped to the start of the string, for each member of a union.
+ * An index typed `number` rather than a literal gives `string`, however long the string.
  * T: The string to slice.
  * startIndex: The start index.
  * endIndex: The end index.
@@ -14,8 +15,12 @@ export type Slice<
   endIndex extends number | undefined = undefined,
 > = T extends unknown
   ? endIndex extends number
-    ? _Slice<T, _ClampIndex<T, startIndex>, _ClampIndex<T, endIndex>>
-    : _SliceStart<T, _ClampIndex<T, startIndex>>
+    ? number extends startIndex | endIndex
+      ? string
+      : _Slice<T, _ClampIndex<T, startIndex>, _ClampIndex<T, endIndex>>
+    : number extends startIndex
+      ? string
+      : _SliceStart<T, _ClampIndex<T, startIndex>>
   : never
 
 type _ClampIndex<T extends string, index extends number> = index extends unknown
