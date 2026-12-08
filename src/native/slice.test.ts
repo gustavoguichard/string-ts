@@ -1,4 +1,5 @@
 import { type Slice, slice } from './slice.js'
+import type { StartsWith } from './starts-with.js'
 
 namespace TypeTests {
   type test1 = Expect<Equal<Slice<'some nice string', 5>, 'nice string'>>
@@ -60,6 +61,44 @@ namespace TypeTests {
     Equal<Slice<'hello', -9, 2 | undefined>, 'he' | 'hello'>
   >
   type testI13 = Expect<Equal<Slice<never, number>, never>>
+}
+
+namespace TemplateLiteralTests {
+  type test1 = Expect<Equal<Slice<`abc${string}`, 3>, string>>
+  type test2 = Expect<Equal<Slice<`abcdefgh${string}`, 8>, string>>
+  type test3 = Expect<
+    Equal<Slice<`abc${Uppercase<string>}`, 3>, Uppercase<string>>
+  >
+  type test4 = Expect<Equal<Slice<string>, string>>
+  type test5 = Expect<Equal<Slice<string, 0>, string>>
+  type test6 = Expect<Equal<Slice<Uppercase<string>>, Uppercase<string>>>
+  type test7 = Expect<Equal<Slice<Capitalize<string>, 0>, Capitalize<string>>>
+  type test8 = Expect<Equal<Slice<string, 0 | 1>, string>>
+
+  type testU1 = Expect<Equal<Slice<'hello' | `x${string}`, 1>, string>>
+  type testU2 = Expect<Equal<Slice<'ab' | `abc${string}`, 3>, string>>
+  type testU3 = Expect<Equal<Slice<`ab${string}` | 'xyz', 2>, string>>
+  type testU4 = Expect<Equal<Slice<`a${string}` | `bc${string}`, 1>, string>>
+
+  type testKept1 = Expect<Equal<Slice<`abc${string}`, 0>, `abc${string}`>>
+  type testKept2 = Expect<Equal<Slice<`abc${string}`, 2>, `c${string}`>>
+  type testKept3 = Expect<Equal<Slice<`abc${string}`, 0, 3>, 'abc'>>
+  type testKept4 = Expect<Equal<Slice<`abc${string}`, 3, 3>, ''>>
+  type testKept5 = Expect<Equal<Slice<`abc${string}`, 4>, string>>
+
+  type testSW1 = Expect<Equal<StartsWith<`abc${string}`, 'x', 3>, boolean>>
+  type testSW2 = Expect<Equal<StartsWith<`abcdefgh${string}`, 'x', 8>, boolean>>
+  type testSW3 = Expect<Equal<StartsWith<`abc${string}`, 'c', 2>, true>>
+}
+
+namespace AnyTests {
+  type test1 = Expect<Equal<Slice<any>, string>>
+  type test2 = Expect<Equal<Slice<any, 0>, string>>
+  type test3 = Expect<Equal<Slice<any, 2>, string>>
+  type test4 = Expect<Equal<Slice<any, -6>, string>>
+  type test5 = Expect<Equal<Slice<any, 0 | 3>, string>>
+  type test6 = Expect<Equal<Slice<any, 1, 3>, string>>
+  type test7 = Expect<Equal<Slice<never>, never>>
 }
 
 describe('slice', () => {
@@ -145,6 +184,33 @@ describe('slice', () => {
     )
     expect(result3).toEqual(['bc', 'xy'])
     type test3 = Expect<Equal<typeof result3, ('bc' | 'xy')[]>>
+  })
+
+  test('should keep the rest of a template literal open when slicing at its hole', () => {
+    const value = 'abcxyz' as `abc${string}`
+    const result = slice(value, 3)
+    expect(result).toEqual('xyz')
+    type test = Expect<Equal<typeof result, string>>
+
+    const result2 = slice(value, 1)
+    expect(result2).toEqual('bcxyz')
+    type test2 = Expect<Equal<typeof result2, `bc${string}`>>
+
+    const result3 = slice(value, 0, 3)
+    expect(result3).toEqual('abc')
+    type test3 = Expect<Equal<typeof result3, 'abc'>>
+  })
+
+  test('should return the whole non-literal string when slicing from 0', () => {
+    const value: string = 'hello'
+    const result = slice(value)
+    expect(result).toEqual('hello')
+    type test = Expect<Equal<typeof result, string>>
+
+    const upper = 'HELLO' as Uppercase<string>
+    const result2 = slice(upper, 0)
+    expect(result2).toEqual('HELLO')
+    type test2 = Expect<Equal<typeof result2, Uppercase<string>>>
   })
 })
 

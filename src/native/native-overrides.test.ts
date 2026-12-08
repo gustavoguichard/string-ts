@@ -190,6 +190,17 @@ describe('String.prototype.slice', () => {
     expect(result).toEqual(expected)
     type test = Expect<Equal<typeof result, typeof expected>>
   })
+
+  test('test 4', () => {
+    const value: string = 'abcdef'
+    const result = value.slice()
+    expect(result).toEqual('abcdef')
+    type test = Expect<Equal<typeof result, string>>
+
+    const result2 = value.slice(0)
+    expect(result2).toEqual('abcdef')
+    type test2 = Expect<Equal<typeof result2, string>>
+  })
 })
 
 describe('String.prototype.replace', () => {
