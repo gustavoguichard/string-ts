@@ -383,7 +383,7 @@ const withEmptyLookup = replaceAll('abc', '', '-')
 
 The `$$`, `$&`, `` $` `` and `$'` replacement patterns are interpreted at the type level, just like the native method does with a string lookup.
 
-_Note: the type resolves up to 998 matches in a single sentence. See [Known limitations](#known-limitations)._
+_Note: the type resolves up to 998 matches in a single sentence; past that, widen the sentence to `string` to avoid a compile error. See [Known limitations](#known-limitations)._
 
 ### slice
 
@@ -1073,7 +1073,7 @@ TypeScript has an internal limit on how deeply it can evaluate recursive types. 
 | Function / Type | Exact-literal limit | Behaviour beyond limit |
 |---|---|---|
 | `repeat` / `Repeat` | count ≤ 45 | Returns `string` |
-| `replaceAll` / `ReplaceAll` | 998 matches (998 characters with an empty lookup) | Compile error `TS2589`; widen the sentence to `string` to avoid it |
+| `replaceAll` / `ReplaceAll` | ≤ 998 matches (≤ 998 chars with an empty lookup) | Compile error (TS2589) |
 | `padStart` / `PadStart` | padding ≤ 45 chars | Returns `` `${string}<original>` `` |
 | `padEnd` / `PadEnd` | padding ≤ 45 chars | Returns `` `<original>${string}` `` |
 
