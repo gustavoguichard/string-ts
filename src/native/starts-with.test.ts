@@ -768,3 +768,50 @@ describe('startsWith with a numeric enum position', () => {
     }
   })
 })
+
+type Index = number & { __brand: 'Index' }
+type Long = 'abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij'
+
+namespace BrandedPositionTypeTests {
+  type test1 = Expect<Equal<StartsWith<Long, 'a', Index>, boolean>>
+  type test2 = Expect<Equal<StartsWith<Long, 'a', Index | 2>, boolean>>
+  type test3 = Expect<
+    Equal<StartsWith<Long, 'a', 1 & { __brand: 'Index' }>, boolean>
+  >
+  type test4 = Expect<
+    Equal<WhenStartsWith<Long | 'xyz', 'a', Index>, Long | 'xyz'>
+  >
+  type test5 = Expect<
+    Equal<
+      WhenStartsWith<string, 'a', Index>,
+      WhenStartsWith<string, 'a', number>
+    >
+  >
+  type test6 = Expect<
+    Equal<
+      WhenStartsWith<Uppercase<string>, 'a', Index | 0>,
+      Uppercase<string> & `${string}a${string}`
+    >
+  >
+}
+
+describe('startsWith with a branded number position', () => {
+  const long: Long =
+    'abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij'
+
+  test('should type the result as with a number', () => {
+    const result = startsWith(long, 'a', 10 as Index)
+    expect(result).toBe(true)
+    type test = Expect<Equal<typeof result, boolean>>
+  })
+
+  test('should narrow with startsWithGuard as with a number', () => {
+    const text = long as Long | 'xyz'
+    if (startsWithGuard(text, 'a', 10 as Index)) {
+      type test = Expect<Equal<typeof text, Long | 'xyz'>>
+      expect(text).toBe(long)
+    } else {
+      type test = Expect<Equal<typeof text, Long | 'xyz'>>
+    }
+  })
+})

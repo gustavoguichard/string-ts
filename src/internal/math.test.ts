@@ -184,4 +184,17 @@ namespace EnumTest {
   type testIsNegative4 = Expect<Equal<Math.IsNegative<number>, boolean>>
 }
 
+namespace WidenBrandedTest {
+  type Index = number & { __brand: 'Index' }
+  type test1 = Expect<Equal<Math.WidenBranded<Index>, number>>
+  type test2 = Expect<Equal<Math.WidenBranded<Index | 2>, number>>
+  type test3 = Expect<
+    Equal<Math.WidenBranded<Index | undefined>, number | undefined>
+  >
+  type test4 = Expect<Equal<Math.WidenBranded<1 | 2>, 1 | 2>>
+  type test5 = Expect<Equal<Math.WidenBranded<2 | undefined>, 2 | undefined>>
+  type test6 = Expect<Equal<Math.WidenBranded<Offset>, Offset>>
+  type test7 = Expect<Equal<Math.WidenBranded<number>, number>>
+}
+
 test('dummy test', () => expect(true).toBe(true))

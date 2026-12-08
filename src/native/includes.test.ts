@@ -590,3 +590,47 @@ describe('includes with a numeric enum position', () => {
     }
   })
 })
+
+type Index = number & { __brand: 'Index' }
+type Long = 'abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij'
+
+namespace BrandedPositionTypeTests {
+  type test1 = Expect<Equal<Includes<Long, 'b', Index>, boolean>>
+  type test2 = Expect<Equal<Includes<Long, 'x', Index>, false>>
+  type test3 = Expect<Equal<Includes<Long, 'b', Index | 2>, boolean>>
+  type test4 = Expect<Equal<Includes<'aab', 'b', Index>, boolean>>
+  type test5 = Expect<Equal<WhenIncludes<'aab' | 'zz', 'b', Index>, 'aab'>>
+  type test6 = Expect<Equal<WhenIncludes<Long | 'xyz', 'b', Index>, Long>>
+  type test7 = Expect<
+    Equal<Includes<Long, 'b', 1 & { __brand: 'Index' }>, boolean>
+  >
+  type test8 = Expect<Equal<Includes<Uppercase<string>, 'a', Index | 2>, false>>
+  type test9 = Expect<
+    Equal<WhenIncludes<Uppercase<string>, 'a', Index | 2>, never>
+  >
+}
+
+describe('includes with a branded number position', () => {
+  const long: Long =
+    'abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij'
+
+  test('should type the result as with a number', () => {
+    const result = includes(long, 'b', 10 as Index)
+    expect(result).toBe(true)
+    type test = Expect<Equal<typeof result, boolean>>
+
+    const missing = includes(long, 'x', 10 as Index)
+    expect(missing).toBe(false)
+    type test2 = Expect<Equal<typeof missing, false>>
+  })
+
+  test('should narrow with includesGuard as with a number', () => {
+    const text = long as Long | 'xyz'
+    if (includesGuard(text, 'b', 10 as Index)) {
+      type test = Expect<Equal<typeof text, Long | 'xyz'>>
+      expect(text).toBe(long)
+    } else {
+      type test = Expect<Equal<typeof text, Long | 'xyz'>>
+    }
+  })
+})

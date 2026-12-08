@@ -93,4 +93,13 @@ namespace NumberLiteralEnumTests {
   type test9 = Expect<Equal<IsNumberLiteral<any>, false>>
 }
 
+type Index = number & { __brand: 'Index' }
+
+namespace NumberLiteralBrandTests {
+  type test1 = Expect<Equal<IsNumberLiteral<Index>, false>>
+  type test2 = Expect<Equal<IsNumberLiteral<Index | 5>, false>>
+  type test3 = Expect<Equal<IsNumberLiteral<1 & { __brand: 'Index' }>, false>>
+  type test4 = Expect<Equal<IsNumberLiteral<Offset.One | Index>, false>>
+}
+
 test('dummy test', () => expect(true).toBe(true))

@@ -36,6 +36,13 @@ namespace EnumCountTests {
   type test7 = Expect<Equal<Repeat<'ab', ComputedCount.Three>, string>>
 }
 
+namespace BrandedCountTests {
+  type Times = number & { __brand: 'Times' }
+  type test1 = Expect<Equal<Repeat<'ab', Times>, string>>
+  type test2 = Expect<Equal<Repeat<'ab', Times | 2>, string>>
+  type test3 = Expect<Equal<Repeat<'ab', 2 & { __brand: 'Times' }>, string>>
+}
+
 describe('repeat', () => {
   test('should repeat the string by a given number of times', () => {
     const data = 'abc'

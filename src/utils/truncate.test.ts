@@ -92,6 +92,14 @@ namespace TruncateBrandedLengthTests {
   type test2 = Expect<Equal<Truncate<'Hello, world', Size | 5>, string>>
 }
 
+namespace TruncateBrandedLongTests {
+  type Size = number & { __brand: 'Size' }
+  type Long = 'abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij'
+  type test1 = Expect<Equal<Truncate<Long, Size>, string>>
+  type test2 = Expect<Equal<Truncate<Long, Size | 5>, string>>
+  type test3 = Expect<Equal<Truncate<Long, 8 & { __brand: 'Size' }>, string>>
+}
+
 enum Size {
   Zero,
   Two = 2,
@@ -358,5 +366,13 @@ describe('truncate', () => {
     const result = truncate('Hello, world', Size.Eight)
     expect(result).toEqual('Hello...')
     type test = Expect<Equal<typeof result, 'Hello...'>>
+  })
+
+  test('types a branded number length as a number', () => {
+    const long =
+      'abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij' as const
+    const result = truncate(long, 8 as number & { __brand: 'Size' })
+    expect(result).toEqual('abcde...')
+    type test = Expect<Equal<typeof result, string>>
   })
 })

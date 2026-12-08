@@ -10,6 +10,13 @@ namespace TypeTests {
   type test7 = Expect<Equal<PadEnd<'a', 3, 'x' | 'y'>, 'axx' | 'ayy'>>
 }
 
+namespace BrandedLengthTests {
+  type Length = number & { __brand: 'Length' }
+  type test1 = Expect<Equal<PadEnd<'ab', Length>, string>>
+  type test2 = Expect<Equal<PadEnd<'ab', Length | 2>, string>>
+  type test3 = Expect<Equal<PadEnd<'ab', 4 & { __brand: 'Length' }>, string>>
+}
+
 describe('padEnd', () => {
   test('should pad a string at the end', () => {
     const data = 'hello'
@@ -44,5 +51,11 @@ describe('padEnd', () => {
     const result = padEnd(data, -1, '=')
     expect(result).toEqual('hello')
     type test = Expect<Equal<typeof result, 'hello'>>
+  })
+
+  test('should type a branded number length as a number', () => {
+    const result = padEnd('ab', 4 as number & { __brand: 'Length' })
+    expect(result).toEqual('ab  ')
+    type test = Expect<Equal<typeof result, string>>
   })
 })

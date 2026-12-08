@@ -119,7 +119,7 @@ export type WhenStartsWith<
     ? StartsWith<T, S, P> extends false
       ? never
       : T
-    : GuardNarrow<T, _StartsWithCases<T, S, P>>
+    : GuardNarrow<T, _StartsWithCases<T, S, Math.WidenBranded<P>>>
   : never
 
 type _StartsWithCases<
@@ -148,7 +148,9 @@ type _StartsWithResidue<
   S extends string,
   P extends number,
 > = GuardResidueGate<
-  T extends unknown ? GuardResidue<T, _StartsWithCases<T, S, P>> : never
+  T extends unknown
+    ? GuardResidue<T, _StartsWithCases<T, S, Math.WidenBranded<P>>>
+    : never
 >
 
 /**

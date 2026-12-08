@@ -4,13 +4,17 @@
  * type itself as the union of its members, although TypeScript lets a plain
  * `number` be assigned to them. A non-literal enum member, such as
  * `A = 'abc'.length`, doesn't count.
+ * A branded number, such as `number & { __brand: 'Index' }` or `1 & { __brand: 'Index' }`,
+ * doesn't count either, nor does a union with one, so it gives what a plain `number` gives.
  */
 type IsNumberLiteral<T extends number> = [T] extends [number]
-  ? [number] extends [T]
-    ? `${number}` extends `${T}`
-      ? false
+  ? [Extract<T, object>] extends [never]
+    ? [number] extends [T]
+      ? `${number}` extends `${T}`
+        ? false
+        : true
       : true
-    : true
+    : false
   : false
 
 type IsBooleanLiteral<T extends boolean> = [T] extends [boolean]

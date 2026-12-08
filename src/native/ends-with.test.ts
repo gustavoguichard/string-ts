@@ -810,3 +810,39 @@ describe('endsWith with a numeric enum position', () => {
     }
   })
 })
+
+type Index = number & { __brand: 'Index' }
+type Long = 'abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij'
+
+namespace BrandedPositionTypeTests {
+  type test1 = Expect<Equal<EndsWith<Long, 'j', Index>, boolean>>
+  type test2 = Expect<Equal<EndsWith<Long, 'x', Index>, boolean>>
+  type test3 = Expect<Equal<EndsWith<Long, 'j', Index | 2>, boolean>>
+  type test4 = Expect<
+    Equal<EndsWith<Long, 'j', 1 & { __brand: 'Index' }>, boolean>
+  >
+  type test5 = Expect<
+    Equal<WhenEndsWith<Long | 'xyz', 'j', Index>, Long | 'xyz'>
+  >
+}
+
+describe('endsWith with a branded number position', () => {
+  const long: Long =
+    'abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij'
+
+  test('should type the result as with a number', () => {
+    const result = endsWith(long, 'j', 11 as Index)
+    expect(result).toBe(false)
+    type test = Expect<Equal<typeof result, boolean>>
+  })
+
+  test('should narrow with endsWithGuard as with a number', () => {
+    const text = long as Long | 'xyz'
+    if (endsWithGuard(text, 'j', 10 as Index)) {
+      type test = Expect<Equal<typeof text, Long | 'xyz'>>
+      expect(text).toBe(long)
+    } else {
+      type test = Expect<Equal<typeof text, Long | 'xyz'>>
+    }
+  })
+})

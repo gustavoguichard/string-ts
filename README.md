@@ -427,12 +427,14 @@ const result7 = slice(str, 1.5, -5.5)
 //    ^ 'ello-'
 ```
 
-A member of a numeric enum works as its value:
+A member of a numeric enum works as its value, and a branded number, such as `number & { __brand: 'Index' }`, works as a `number`:
 
 ```ts
 enum Part { Hello = 0, World = 6 }
 const fromEnum = slice(str, Part.World)
 //    ^ 'world'
+const fromBrand = slice(str, 6 as number & { __brand: 'Index' })
+//    ^ string
 ```
 
 For a template literal type, the literal characters from the start index up to the first non-literal hole (such as `${string}`) are kept. A slice that takes any part of a hole is never a guessed literal: without an end index, a slice that starts before the hole keeps it as a template; otherwise the result is non-literal, usually `string`.

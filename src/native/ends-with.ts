@@ -28,6 +28,9 @@ import type { StartsWith } from './starts-with.js'
  * against its own length, and each member of a union of positions (including
  * `undefined`) is resolved on its own. An empty search string always matches,
  * so the result is `true` for `''` even when the position is a `number`.
+ * A branded position, such as `number & { __brand: 'Index' }`, gives what a
+ * `number` gives, and so does a union of positions that holds one, as
+ * `number | 2` is `number`.
  * T: The string to check.
  * S: The string to check against.
  * P: The position the search should end.
@@ -41,6 +44,16 @@ export type EndsWith<
   T extends string,
   S extends string,
   P extends number | undefined = undefined,
+> = _EndsWithPositions<T, S, Math.WidenBranded<P>>
+
+/**
+ * Checks each member of a union of positions on its own. A union that holds a
+ * branded number arrives here as `number`, as `number | 2` would.
+ */
+type _EndsWithPositions<
+  T extends string,
+  S extends string,
+  P extends number | undefined,
 > = P extends number
   ? T extends unknown
     ? _EndsWith<T, S, P>
@@ -152,7 +165,7 @@ export type WhenEndsWith<
     ? EndsWith<T, S, P> extends false
       ? never
       : T
-    : GuardNarrow<T, _EndsWithCases<T, S, P>>
+    : GuardNarrow<T, _EndsWithCases<T, S, Math.WidenBranded<P>>>
   : never
 
 type _EndsWithCases<
@@ -191,7 +204,7 @@ type _EndsWithResidue<
       ? boolean extends EndsWith<T, S, P>
         ? true
         : false
-      : GuardResidue<T, _EndsWithCases<T, S, P>>
+      : GuardResidue<T, _EndsWithCases<T, S, Math.WidenBranded<P>>>
     : never
 >
 

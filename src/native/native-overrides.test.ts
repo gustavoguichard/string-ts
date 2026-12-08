@@ -572,3 +572,31 @@ describe('String.prototype methods with a numeric enum index', () => {
     type test6 = Expect<Equal<typeof repeated, 'abab'>>
   })
 })
+
+describe('String.prototype methods with a branded number position', () => {
+  type Index = number & { __brand: 'Index' }
+  const long =
+    'abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij' as const
+
+  test('should type the result as with a number', () => {
+    const starts = long.startsWith('a', 10 as Index)
+    expect(starts).toBe(true)
+    type test1 = Expect<Equal<typeof starts, boolean>>
+
+    const included = long.includes('x', 10 as Index)
+    expect(included).toBe(false)
+    type test2 = Expect<Equal<typeof included, false>>
+
+    const ends = long.endsWith('j', 11 as Index)
+    expect(ends).toBe(false)
+    type test3 = Expect<Equal<typeof ends, boolean>>
+
+    const padded = 'ab'.padStart(4 as Index)
+    expect(padded).toEqual('  ab')
+    type test4 = Expect<Equal<typeof padded, string>>
+
+    const paddedEnd = 'ab'.padEnd(4 as Index)
+    expect(paddedEnd).toEqual('ab  ')
+    type test5 = Expect<Equal<typeof paddedEnd, string>>
+  })
+})

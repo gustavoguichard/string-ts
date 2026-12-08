@@ -45,8 +45,8 @@ type _ClampIndex<T extends string, index extends number> = index extends unknown
 
 /**
  * Whether indices that went through NormalizeIndex are literals. NormalizeIndex has already
- * turned an enum member into its value and every non-literal number into `number`, so the
- * enum check of IsNumberLiteral isn't needed here, and leaving it out keeps two generic
+ * turned an enum member into its value and every non-literal or branded number into `number`, so
+ * the enum and brand checks of IsNumberLiteral aren't needed here, and leaving them out keeps two generic
  * Slice types, such as `Slice<T, S, number>` and `Slice<T, S, E>`, comparable.
  */
 type _IsLiteralIndex<index extends number> = [index] extends [number]

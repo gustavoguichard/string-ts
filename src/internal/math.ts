@@ -14,6 +14,8 @@ namespace Math {
   /**
    * Whether a number is negative: `true` or `false` for a literal, `boolean` for a non-literal `number`.
    * A member of a numeric enum is checked by its value, and a non-literal enum member gives `boolean`.
+   * A branded number isn't handled: callers pass an index that went through NormalizeIndex, which
+   * turns it into `number`, or a length that IsNumberLiteral already found to be a literal.
    * IsNegative<-1> is true, IsNegative<0> is false.
    * T: The number to check.
    */
@@ -95,6 +97,22 @@ namespace Math {
       ? 0
       : N
     : never
+
+  /**
+   * Turns a union of positions that holds a branded number, such as `number & { __brand: 'Index' }`,
+   * into `number`, as TypeScript turns `number | 2` into `number`; `undefined` is kept. A union
+   * without a branded member, enum members included, is returned as it is.
+   * Types that resolve each member of a union of positions on its own use it first, so the other
+   * members of a union with a branded number aren't computed as literals.
+   * WidenBranded<Index | 2> is number, WidenBranded<Index | undefined> is number | undefined,
+   * WidenBranded<1 | 2> is 1 | 2.
+   * N: The union of positions.
+   */
+  export type WidenBranded<N extends number | undefined> = [
+    Extract<N, object>,
+  ] extends [never]
+    ? N
+    : number | Exclude<N, number>
 
   /**
    * Resolves a whole-number index of the string T to a position counted from its start.

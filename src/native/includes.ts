@@ -15,6 +15,9 @@ import type { Slice } from './slice.js'
  * Each member of a union of texts, searches or positions is checked on its own,
  * so the result is `boolean` when the members disagree.
  * A negative position is clamped to 0 and a non-integer one is truncated.
+ * A branded position, such as `number & { __brand: 'Index' }`, gives what a
+ * `number` gives, and so does a union of positions that holds one, as
+ * `number | 2` is `number`.
  * T: The string to check.
  * S: The string to search for.
  * P: The position to start the search.
@@ -29,13 +32,24 @@ export type Includes<
   P extends number = 0,
 > = string extends T | S
   ? boolean
-  : T extends unknown
-    ? S extends unknown
-      ? P extends unknown
-        ? _Includes<T, S, P>
-        : never
+  : _IncludesMembers<T, S, Math.WidenBranded<P>>
+
+/**
+ * Checks each member of a union of texts, searches and positions on its own.
+ * A union of positions that holds a branded number arrives here as `number`,
+ * as `number | 2` would.
+ */
+type _IncludesMembers<
+  T extends string,
+  S extends string,
+  P extends number,
+> = T extends unknown
+  ? S extends unknown
+    ? P extends unknown
+      ? _Includes<T, S, P>
       : never
     : never
+  : never
 
 type _Includes<
   T extends string,
@@ -159,7 +173,7 @@ export type WhenIncludes<
     ? Includes<T, S, P> extends false
       ? never
       : T
-    : GuardNarrow<T, _IncludesCases<T, S, P>>
+    : GuardNarrow<T, _IncludesCases<T, S, Math.WidenBranded<P>>>
   : never
 
 type _IncludesCases<
@@ -181,7 +195,9 @@ type _IncludesResidue<
   S extends string,
   P extends number,
 > = GuardResidueGate<
-  T extends unknown ? GuardResidue<T, _IncludesCases<T, S, P>> : never
+  T extends unknown
+    ? GuardResidue<T, _IncludesCases<T, S, Math.WidenBranded<P>>>
+    : never
 >
 
 /**
