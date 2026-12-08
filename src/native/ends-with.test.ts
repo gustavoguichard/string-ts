@@ -40,6 +40,40 @@ namespace TypeTests {
   type testUnion7 = Expect<Equal<EndsWith<'ab' | 'aba', 'a', -1>, false>>
 }
 
+namespace NonIntegerPositionTests {
+  type test1 = Expect<Equal<EndsWith<'abc', 'b', 2.5>, true>>
+  type test2 = Expect<Equal<EndsWith<'abc', 'c', 2.5>, false>>
+  type test3 = Expect<Equal<EndsWith<'abc', 'c', 3.5>, true>>
+  type test4 = Expect<Equal<EndsWith<'abc', 'a', 1.5>, true>>
+  type test5 = Expect<Equal<EndsWith<'abc', 'ab', 2.7>, true>>
+  type test6 = Expect<Equal<EndsWith<'abc', 'c', 9.5>, true>>
+  type test7 = Expect<Equal<EndsWith<'abc', '', 0.5>, true>>
+  type test8 = Expect<Equal<EndsWith<'abc', 'a', 0.5>, false>>
+  type test9 = Expect<Equal<EndsWith<'abc', 'a', -0.5>, false>>
+
+  type testExp1 = Expect<Equal<EndsWith<'abc', 'a', 1e-7>, false>>
+  type testExp2 = Expect<Equal<EndsWith<'abc', '', 1e-7>, true>>
+  type testExp3 = Expect<Equal<EndsWith<'abc', 'a', 1.5e-7>, false>>
+  type testExp4 = Expect<Equal<EndsWith<'abc', 'c', 1e21>, true>>
+  type testExp5 = Expect<Equal<EndsWith<'abc', 'b', 1e21>, false>>
+  type testExp6 = Expect<Equal<EndsWith<'abc', 'c', 1e999>, true>>
+  type testExp7 = Expect<Equal<EndsWith<'abc', 'c', -1e999>, false>>
+  type testExp8 = Expect<Equal<EndsWith<'abc', '', -1e999>, true>>
+
+  type testTS1 = Expect<Equal<EndsWith<`abc${string}xyz`, 'c', 3.5>, true>>
+  type testTS2 = Expect<Equal<EndsWith<`abc${string}xyz`, 'z', 1e21>, true>>
+
+  type testUnion1 = Expect<Equal<EndsWith<'ab', 'b', -1 | 2>, boolean>>
+  type testUnion2 = Expect<Equal<EndsWith<'abc', 'b', 2 | 2.5>, true>>
+  type testUnion3 = Expect<Equal<EndsWith<'abc', 'c', 2.5 | 3>, boolean>>
+  type testUnion4 = Expect<
+    Equal<EndsWith<'abc', 'b', 2.5 | undefined>, boolean>
+  >
+  type testUnion5 = Expect<Equal<EndsWith<'ab' | 'abc', 'b', 2.5>, true>>
+  type testUnion6 = Expect<Equal<EndsWith<'abc', '' | 'c', 0.5>, boolean>>
+  type testUnion7 = Expect<Equal<EndsWith<'abc', 'c', 3.5 | 1e21>, true>>
+}
+
 describe('endsWith', () => {
   const text = 'abc'
 
@@ -92,6 +126,66 @@ describe('endsWith', () => {
     })
   })
 
+  describe('with a non-integer offset', () => {
+    test('should truncate the offset toward zero', () => {
+      const result = endsWith(text, 'b', 2.5)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, true>>
+    })
+    test('should return false when the truncated offset text does not end with search', () => {
+      const result = endsWith(text, 'c', 2.5)
+      expect(result).toEqual(false)
+      type test = Expect<Equal<typeof result, false>>
+    })
+    test('should clamp an offset past the end to the text length', () => {
+      const result = endsWith(text, 'c', 3.5)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, true>>
+    })
+    test('should treat a negative fraction as 0', () => {
+      const result = endsWith(text, 'a', -0.5)
+      expect(result).toEqual(false)
+      type test = Expect<Equal<typeof result, false>>
+    })
+    test('should treat a tiny exponent offset as 0', () => {
+      const result = endsWith(text, 'a', 1e-7)
+      expect(result).toEqual(false)
+      type test = Expect<Equal<typeof result, false>>
+    })
+    test('should treat a huge exponent offset as the text length', () => {
+      const result = endsWith(text, 'c', 1e21)
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, true>>
+    })
+  })
+
+  describe('with a position that may be undefined', () => {
+    test('should give both results for a non-integer position or undefined', () => {
+      const end = endsWith(text, 'c', undefined as 2.5 | undefined)
+      expect(end).toEqual(true)
+      type test1 = Expect<Equal<typeof end, boolean>>
+      const truncated = endsWith(text, 'c', 2.5 as 2.5 | undefined)
+      expect(truncated).toEqual(false)
+      type test2 = Expect<Equal<typeof truncated, boolean>>
+    })
+    test('should give both results for an integer position or undefined', () => {
+      const end = endsWith(text, 'b', undefined as 2 | undefined)
+      expect(end).toEqual(false)
+      type test1 = Expect<Equal<typeof end, boolean>>
+      const sliced = endsWith(text, 'b', 2 as 2 | undefined)
+      expect(sliced).toEqual(true)
+      type test2 = Expect<Equal<typeof sliced, boolean>>
+    })
+    test('should treat an explicit undefined as no position', () => {
+      const matches = endsWith(text, 'c', undefined)
+      expect(matches).toEqual(true)
+      type test1 = Expect<Equal<typeof matches, true>>
+      const misses = endsWith(text, 'b', undefined)
+      expect(misses).toEqual(false)
+      type test2 = Expect<Equal<typeof misses, false>>
+    })
+  })
+
   describe('with a union of texts', () => {
     test('should check each member against its own length when an offset is given', () => {
       const short = endsWith('ab' as 'ab' | 'aba', 'a', 3)
@@ -108,6 +202,42 @@ describe('endsWith', () => {
       const long = endsWith('abc' as 'ab' | 'abc', 'b')
       expect(long).toEqual(false)
       type test2 = Expect<Equal<typeof long, boolean>>
+    })
+  })
+
+  describe('with an indirect call', () => {
+    test('should accept the parameters with or without a position', () => {
+      const short: Parameters<typeof endsWith> = ['abc', 'b']
+      const long: Parameters<typeof endsWith> = ['abc', 'b', 2]
+      expect(endsWith(...short)).toEqual(false)
+      expect(endsWith(...long)).toEqual(true)
+    })
+    test('should return a boolean through call, apply and bind', () => {
+      const viaCall = endsWith.call(undefined, 'abc', 'b')
+      expect(viaCall).toEqual(false)
+      type test1 = Expect<Equal<typeof viaCall, boolean>>
+      const viaCallWithPosition = endsWith.call(undefined, 'abc', 'b', 2)
+      expect(viaCallWithPosition).toEqual(true)
+      type test2 = Expect<Equal<typeof viaCallWithPosition, boolean>>
+      const viaApply = endsWith.apply(undefined, ['abc', 'b'])
+      expect(viaApply).toEqual(false)
+      type test3 = Expect<Equal<typeof viaApply, boolean>>
+      const viaBind = endsWith.bind(undefined, 'abc')('c')
+      expect(viaBind).toEqual(true)
+      type test4 = Expect<Equal<typeof viaBind, boolean>>
+    })
+    test('should return a boolean for a spread position that may be missing', () => {
+      const rest = [] as [] | [number]
+      const result = endsWith('abc', 'b', ...rest)
+      expect(result).toEqual(false)
+      type test = Expect<Equal<typeof result, boolean>>
+    })
+    test('should be accepted by a generic higher-order function', () => {
+      const run = <A extends unknown[], R>(fn: (...args: A) => R, ...args: A) =>
+        fn(...args)
+      const result = run(endsWith, 'abc', 'c')
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, boolean>>
     })
   })
 })
@@ -132,6 +262,10 @@ namespace GuardTypeTests {
   type test9 = Expect<
     Equal<WhenEndsWith<'ab' | 'aba' | 'abab', 'a', 3>, 'aba' | 'abab'>
   >
+  type test10 = Expect<
+    Equal<WhenEndsWith<'abc' | 'abd' | 'xbc', 'ab', 2.5>, 'abc' | 'abd'>
+  >
+  type test11 = Expect<Equal<WhenEndsWith<'abc' | 'xyz', 'c', 1e21>, 'abc'>>
 }
 
 describe('endsWithGuard', () => {
@@ -165,6 +299,47 @@ describe('endsWithGuard', () => {
         type test = Expect<Equal<typeof reportType, never>>
       }
     })
+    test('narrows with a non-integer position', () => {
+      const reportType = 'HouseCalendar' as 'HouseCalendar' | 'SenateCalendar'
+
+      if (endsWithGuard(reportType, 'House', 5.5)) {
+        type test = Expect<Equal<typeof reportType, 'HouseCalendar'>>
+        expect(reportType.endsWith('House', 5.5)).toBe(true)
+      } else {
+        type test = Expect<Equal<typeof reportType, 'SenateCalendar'>>
+      }
+    })
+    test('keeps the members that may match when the position may be undefined', () => {
+      const text = 'abc' as 'abc' | 'abd'
+      const position = undefined as 2.5 | undefined
+
+      if (endsWithGuard(text, 'c', position)) {
+        type test = Expect<Equal<typeof text, 'abc'>>
+        expect(text.endsWith('c', position)).toBe(true)
+      } else {
+        type test = Expect<Equal<typeof text, 'abd'>>
+      }
+    })
+    test('treats an explicit undefined as no position', () => {
+      const text = 'abc' as 'abc' | 'abd'
+
+      if (endsWithGuard(text, 'c', undefined)) {
+        type test = Expect<Equal<typeof text, 'abc'>>
+        expect(text.endsWith('c', undefined)).toBe(true)
+      } else {
+        type test = Expect<Equal<typeof text, 'abd'>>
+      }
+    })
+    test('checks each member against its own end without a position', () => {
+      const text = 'ab' as 'ab' | 'abc'
+
+      if (endsWithGuard(text, 'b')) {
+        type test = Expect<Equal<typeof text, 'ab'>>
+        expect(text.endsWith('b')).toBe(true)
+      } else {
+        type test = Expect<Equal<typeof text, 'abc'>>
+      }
+    })
   })
 
   describe('runtime behavior', () => {
@@ -183,6 +358,29 @@ describe('endsWithGuard', () => {
     })
     test('returns true for an empty search with a negative position', () => {
       expect(endsWithGuard(text, '', -1)).toBe(true)
+    })
+  })
+
+  describe('indirect calls', () => {
+    test('accepts the parameters with or without a position', () => {
+      const short: Parameters<typeof endsWithGuard> = ['abc', 'c']
+      const long: Parameters<typeof endsWithGuard> = ['abc', 'b', 2]
+      expect(endsWithGuard(...short)).toBe(true)
+      expect(endsWithGuard(...long)).toBe(true)
+    })
+    test('returns a plain boolean through call', () => {
+      const viaCall = endsWithGuard.call(undefined, 'abc', 'c')
+      expect(viaCall).toBe(true)
+      type test1 = Expect<Equal<typeof viaCall, boolean>>
+      const viaCallWithPosition = endsWithGuard.call(undefined, 'abc', 'c', 2)
+      expect(viaCallWithPosition).toBe(false)
+      type test2 = Expect<Equal<typeof viaCallWithPosition, boolean>>
+    })
+    test('returns a plain boolean for a spread position that may be missing', () => {
+      const rest = [] as [] | [number]
+      const result = endsWithGuard('abc', 'c', ...rest)
+      expect(result).toBe(true)
+      type test = Expect<Equal<typeof result, boolean>>
     })
   })
 })

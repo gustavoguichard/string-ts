@@ -61,6 +61,50 @@ describe('String.prototype.endsWith', () => {
     expect(result).toEqual(expected)
     type test = Expect<Equal<typeof result, typeof expected>>
   })
+
+  test('test 6', () => {
+    const result = 'abc'.endsWith('b', 2.5)
+    const expected = true
+    expect(result).toEqual(expected)
+    type test = Expect<Equal<typeof result, typeof expected>>
+  })
+
+  test('test 7', () => {
+    const result = 'abc'.endsWith('c', undefined as 2.5 | undefined)
+    expect(result).toEqual(true)
+    type test = Expect<Equal<typeof result, boolean>>
+  })
+
+  test('test 8', () => {
+    const result = 'abc'.endsWith('b', 2 as 2 | undefined)
+    expect(result).toEqual(true)
+    type test = Expect<Equal<typeof result, boolean>>
+  })
+
+  test('test 9', () => {
+    const result = 'abc'.endsWith('c', undefined)
+    const expected = true
+    expect(result).toEqual(expected)
+    type test = Expect<Equal<typeof result, typeof expected>>
+  })
+
+  test('test 10', () => {
+    const result = ('ab' as 'ab' | 'abc').endsWith('b')
+    expect(result).toEqual(true)
+    type test = Expect<Equal<typeof result, boolean>>
+  })
+
+  test('test 11', () => {
+    const result = String.prototype.endsWith.call('abc', 'b')
+    expect(result).toEqual(false)
+    type test = Expect<Equal<typeof result, boolean>>
+  })
+
+  test('test 12', () => {
+    const result = String.prototype.endsWith.call('abc', 'b', 2)
+    expect(result).toEqual(true)
+    type test = Expect<Equal<typeof result, boolean>>
+  })
 })
 
 describe('String.prototype.includes', () => {

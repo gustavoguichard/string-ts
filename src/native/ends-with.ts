@@ -13,14 +13,20 @@ import type { StartsWith } from './starts-with.js'
  * Checks if a string ends with another string.
  * A negative position is clamped to 0, like the native method, so only an
  * empty search string can match: the result is `true` for `''` and `false`
- * for any other search string, whatever the text is. When a position is
- * given, each member of a union of texts is checked against its own length.
+ * for any other search string, whatever the text is. A non-integer position
+ * is truncated toward zero (`2.5` behaves as `2`, `1e-7` as `0`), and a
+ * position past the end (such as `1e21`) behaves as the length of the text.
+ * When a position is given, each member of a union of texts is checked
+ * against its own length, and each member of a union of positions (including
+ * `undefined`) is resolved on its own.
  * T: The string to check.
  * S: The string to check against.
  * P: The position the search should end.
  * @example
  * EndsWith<'abc', '', -1> // true
  * EndsWith<'abc', 'a', -1> // false
+ * EndsWith<'abc', 'b', 2.5> // true
+ * EndsWith<'abc', 'c', 2.5> // false
  */
 export type EndsWith<
   T extends string,
@@ -35,18 +41,36 @@ export type EndsWith<
 type _EndsWith<T extends string, S extends string, P extends number> = All<
   [IsStringLiteral<S>, IsNumberLiteral<P>]
 > extends true
-  ? Math.IsNegative<P> extends false
-    ? P extends Length<T>
-      ? IsStringLiteral<T> extends true
-        ? S extends Slice<T, Math.Subtract<Length<T>, Length<S>>, Length<T>>
-          ? true
-          : false
-        : _EndsWithNoPosition<Slice<T, 0, P>, S> // Eg: EndsWith<`abc${string}xyz`, 'c', 3>
-      : _EndsWithNoPosition<Slice<T, 0, P>, S> // P !== T.length, slice
+  ? _EndsWithAt<T, S, _EndPosition<P>>
+  : boolean
+
+type _EndPosition<P extends number> = `${P}` extends `-${string}`
+  ? 'negative'
+  : `${P}` extends `${string}e-${string}`
+    ? 0
+    : `${P}` extends `${string}e+${string}` | 'Infinity'
+      ? 'end'
+      : `${P}` extends `${infer W extends number}.${string}`
+        ? W
+        : P
+
+type _EndsWithAt<
+  T extends string,
+  S extends string,
+  P extends number | 'negative' | 'end',
+> = P extends number
+  ? P extends Length<T>
+    ? IsStringLiteral<T> extends true
+      ? S extends Slice<T, Math.Subtract<Length<T>, Length<S>>, Length<T>>
+        ? true
+        : false
+      : _EndsWithNoPosition<Slice<T, 0, P>, S> // Eg: EndsWith<`abc${string}xyz`, 'c', 3>
+    : _EndsWithNoPosition<Slice<T, 0, P>, S> // P !== T.length, slice
+  : P extends 'end'
+    ? _EndsWithNoPosition<T, S>
     : S extends ''
       ? true
       : false
-  : boolean
 
 /** Overload of EndsWith without P */
 type _EndsWithNoPosition<T extends string, S extends string> = StartsWith<
@@ -58,18 +82,46 @@ type _EndsWithNoPosition<T extends string, S extends string> = StartsWith<
  * A strongly-typed version of `String.prototype.endsWith`.
  * @param text the string to search.
  * @param search the string to search with.
- * @param position the index the search should end at. A negative position is
- * clamped to 0, so only an empty search string matches.
  * @returns boolean, whether or not the text string ends with the search string.
  * @example endsWith('abc', 'c') // true
+ */
+export function endsWith<T extends string, S extends string>(
+  text: T,
+  search: S
+): EndsWith<T, S>
+/**
+ * A strongly-typed version of `String.prototype.endsWith`.
+ * @param text the string to search.
+ * @param search the string to search with.
+ * @param position the index the search should end at. A negative position is
+ * clamped to 0, so only an empty search string matches. A non-integer position
+ * is truncated toward zero, and a position past the end behaves as the length
+ * of the text. A position that may be `undefined` gives the result of both
+ * cases.
+ * @returns boolean, whether or not the text string ends with the search string.
  * @example endsWith('abc', '', -1) // true
+ * @example endsWith('abc', 'b', 2.5) // true
  */
 export function endsWith<
   T extends string,
   S extends string,
-  P extends number = Length<T>,
->(text: T, search: S, position = text.length as P) {
-  return text.endsWith(search, position) as EndsWith<T, S, P>
+  P extends number | undefined,
+>(text: T, search: S, position: P): EndsWith<T, S, P>
+/**
+ * The non-literal fallback of `endsWith` for indirect calls, such as `call`,
+ * `apply`, `bind` or a spread position that may be missing.
+ * @param text the string to search.
+ * @param search the string to search with.
+ * @param position the index the search should end at.
+ * @returns boolean, whether or not the text string ends with the search string.
+ */
+export function endsWith(
+  text: string,
+  search: string,
+  position?: number
+): boolean
+export function endsWith(text: string, search: string, position = text.length) {
+  return text.endsWith(search, position)
 }
 
 /**
@@ -94,8 +146,6 @@ export type WhenEndsWith<
  * surface the literal `true`/`false`), trading that literal for narrowing.
  * @param text the string to search.
  * @param search the string to search with.
- * @param position the index the search should end at. A negative position is
- * clamped to 0, so only an empty search string matches.
  * @returns whether the text ends with the search string, narrowing `text`.
  * @example
  * declare const x: 'HouseCalendar' | 'HouseFirstReading'
@@ -103,10 +153,52 @@ export type WhenEndsWith<
  *   x // 'HouseCalendar'
  * }
  */
+export function endsWithGuard<T extends string, S extends string>(
+  text: T,
+  search: S
+): text is WhenEndsWith<T, S>
+/**
+ * A type-guard version of `endsWith`. It narrows the input string to the
+ * members of a string-literal union that end with the search string.
+ * Unlike `endsWith`, it returns a plain `boolean` (a type predicate can't also
+ * surface the literal `true`/`false`), trading that literal for narrowing.
+ * @param text the string to search.
+ * @param search the string to search with.
+ * @param position the index the search should end at. A negative position is
+ * clamped to 0, so only an empty search string matches. A non-integer position
+ * is truncated toward zero, and a position past the end behaves as the length
+ * of the text. A position that may be `undefined` gives the result of both
+ * cases.
+ * @returns whether the text ends with the search string, narrowing `text`.
+ * @example
+ * declare const y: 'HouseCalendar' | 'SenateCalendar'
+ * if (endsWithGuard(y, 'House', 5.5)) {
+ *   y // 'HouseCalendar'
+ * }
+ */
 export function endsWithGuard<
   T extends string,
   S extends string,
-  P extends number | undefined = undefined,
->(text: T, search: S, position?: P): text is WhenEndsWith<T, S, P> {
+  P extends number | undefined,
+>(text: T, search: S, position: P): text is WhenEndsWith<T, S, P>
+/**
+ * The non-literal fallback of `endsWithGuard` for indirect calls, such as
+ * `call`, `apply`, `bind` or a spread position that may be missing. It
+ * doesn't narrow.
+ * @param text the string to search.
+ * @param search the string to search with.
+ * @param position the index the search should end at.
+ * @returns whether the text ends with the search string.
+ */
+export function endsWithGuard(
+  text: string,
+  search: string,
+  position?: number
+): boolean
+export function endsWithGuard(
+  text: string,
+  search: string,
+  position?: number
+): boolean {
   return text.endsWith(search, position)
 }

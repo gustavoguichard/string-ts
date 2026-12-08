@@ -40,11 +40,18 @@ declare global {
       ...args: T
     ): Concat<[S, ...T]>
 
+    endsWith<const S extends string, const T extends string>(
+      this: S,
+      searchString: T
+    ): EndsWith<S, T>
+
     endsWith<
       const S extends string,
       const T extends string,
-      P extends number | undefined = undefined,
-    >(this: S, searchString: T, index?: P): EndsWith<S, T, P>
+      P extends number | undefined,
+    >(this: S, searchString: T, index: P): EndsWith<S, T, P>
+
+    endsWith(searchString: string, index?: number): boolean
 
     includes<
       const S extends string,
