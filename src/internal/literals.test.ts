@@ -7,6 +7,41 @@ import type {
   IsStringLiteralArray,
 } from './literals.js'
 
+enum Offset {
+  Zero,
+  One,
+  Two,
+}
+enum NegativeOffset {
+  MinusOne = -1,
+}
+enum FractionalOffset {
+  Half = 0.5,
+}
+declare enum ComputedOffset {
+  Length,
+}
+
+namespace NumberLiteralEnumTests {
+  type test1 = Expect<Equal<IsNumberLiteral<Offset.One>, true>>
+  type test2 = Expect<Equal<IsNumberLiteral<Offset>, true>>
+  type test3 = Expect<Equal<IsNumberLiteral<NegativeOffset.MinusOne>, true>>
+  type test4 = Expect<Equal<IsNumberLiteral<FractionalOffset.Half>, true>>
+  type test6 = Expect<Equal<IsNumberLiteral<Offset.One | 5>, true>>
+  type test7 = Expect<Equal<IsNumberLiteral<ComputedOffset.Length>, false>>
+  type test8 = Expect<Equal<IsNumberLiteral<ComputedOffset.Length | 5>, false>>
+  type test9 = Expect<Equal<IsNumberLiteral<any>, false>>
+}
+
+type Index = number & { __brand: 'Index' }
+
+namespace NumberLiteralBrandTests {
+  type test1 = Expect<Equal<IsNumberLiteral<Index>, false>>
+  type test2 = Expect<Equal<IsNumberLiteral<Index | 5>, false>>
+  type test3 = Expect<Equal<IsNumberLiteral<1 & { __brand: 'Index' }>, false>>
+  type test4 = Expect<Equal<IsNumberLiteral<Offset.One | Index>, false>>
+}
+
 namespace LiteralsTests {
   // IsNumberLiteral
   type testINL1 = Expect<Equal<true, IsNumberLiteral<5>>>
@@ -65,41 +100,6 @@ namespace LiteralsTests {
   type testISLA3 = Expect<
     Equal<IsStringLiteralArray<['abc', 'def', string]>, false>
   >
-}
-
-enum Offset {
-  Zero,
-  One,
-  Two,
-}
-enum NegativeOffset {
-  MinusOne = -1,
-}
-enum FractionalOffset {
-  Half = 0.5,
-}
-declare enum ComputedOffset {
-  Length,
-}
-
-namespace NumberLiteralEnumTests {
-  type test1 = Expect<Equal<IsNumberLiteral<Offset.One>, true>>
-  type test2 = Expect<Equal<IsNumberLiteral<Offset>, true>>
-  type test3 = Expect<Equal<IsNumberLiteral<NegativeOffset.MinusOne>, true>>
-  type test4 = Expect<Equal<IsNumberLiteral<FractionalOffset.Half>, true>>
-  type test6 = Expect<Equal<IsNumberLiteral<Offset.One | 5>, true>>
-  type test7 = Expect<Equal<IsNumberLiteral<ComputedOffset.Length>, false>>
-  type test8 = Expect<Equal<IsNumberLiteral<ComputedOffset.Length | 5>, false>>
-  type test9 = Expect<Equal<IsNumberLiteral<any>, false>>
-}
-
-type Index = number & { __brand: 'Index' }
-
-namespace NumberLiteralBrandTests {
-  type test1 = Expect<Equal<IsNumberLiteral<Index>, false>>
-  type test2 = Expect<Equal<IsNumberLiteral<Index | 5>, false>>
-  type test3 = Expect<Equal<IsNumberLiteral<1 & { __brand: 'Index' }>, false>>
-  type test4 = Expect<Equal<IsNumberLiteral<Offset.One | Index>, false>>
 }
 
 test('dummy test', () => expect(true).toBe(true))
