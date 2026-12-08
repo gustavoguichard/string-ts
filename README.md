@@ -391,17 +391,28 @@ const result4 = slice(str, -20, 5)
 
 Negative indices count from the end of the string. As in the native method, an index past the start is clamped to the start.
 
+Indices behave as in the native method: they can be of any size, and non-integers are truncated toward zero.
+
+```ts
+const result5 = slice(str, 6, 1000)
+//    ^ 'world'
+const result6 = slice(str, -1000)
+//    ^ 'hello-world'
+const result7 = slice(str, 1.5, -5.5)
+//    ^ 'ello-'
+```
+
 For a template literal type, the literal characters from the start index up to the first non-literal hole (such as `${string}`) are kept. A slice that takes any part of a hole is never a guessed literal: without an end index, a slice that starts before the hole keeps it as a template; otherwise the result is non-literal, usually `string`.
 
 ```ts
 declare const id: `user-${string}`
-const result5 = slice(id, 0, 4)
+const result8 = slice(id, 0, 4)
 //    ^ 'user'
-const result6 = slice(id, 1)
+const result9 = slice(id, 1)
 //    ^ `ser-${string}`
-const result7 = slice(id, 5)
+const result10 = slice(id, 5)
 //    ^ string
-const result8 = slice(id, 0, 6)
+const result11 = slice(id, 0, 6)
 //    ^ string
 ```
 

@@ -91,6 +91,64 @@ namespace TemplateLiteralTests {
   type testSW3 = Expect<Equal<StartsWith<`abc${string}`, 'c', 2>, true>>
 }
 
+namespace LargeIndexTests {
+  type test1 = Expect<Equal<Slice<'abc', 1000>, ''>>
+  type test2 = Expect<Equal<Slice<'abc', -1000>, 'abc'>>
+  type test3 = Expect<Equal<Slice<'abc', 1, 5000>, 'bc'>>
+  type test4 = Expect<Equal<Slice<'abc', -5000, -1>, 'ab'>>
+  type test5 = Expect<Equal<Slice<'abc', 0, -1000>, ''>>
+  type test6 = Expect<Equal<Slice<'abc', 5000, 6000>, ''>>
+  type test7 = Expect<Equal<Slice<'abc', -5000, 5000>, 'abc'>>
+  type test8 = Expect<Equal<Slice<'', -1000>, ''>>
+  type test9 = Expect<Equal<Slice<'abc', 123456789>, ''>>
+  type test10 = Expect<Equal<Slice<'abc', -123456789, 2>, 'ab'>>
+
+  type testExp1 = Expect<Equal<Slice<'abc', 1e21>, ''>>
+  type testExp2 = Expect<Equal<Slice<'abc', -1e21>, 'abc'>>
+  type testExp3 = Expect<Equal<Slice<'abc', 1e999>, ''>>
+  type testExp4 = Expect<Equal<Slice<'abc', -1e999>, 'abc'>>
+  type testExp5 = Expect<Equal<Slice<'abc', 0, 1e999>, 'abc'>>
+  type testExp6 = Expect<Equal<Slice<'abc', 0, -1e999>, ''>>
+  type testExp7 = Expect<Equal<Slice<'abc', -1e21, 1e21>, 'abc'>>
+
+  type testU1 = Expect<Equal<Slice<'ab' | 'abc', -1000>, 'ab' | 'abc'>>
+  type testU2 = Expect<Equal<Slice<'abc', 1 | 1000>, 'bc' | ''>>
+  type testU3 = Expect<
+    Equal<Slice<'ab' | 'abc', 0, -1 | 5000>, 'a' | 'ab' | 'abc'>
+  >
+
+  type testT1 = Expect<Equal<Slice<`abc${string}`, 1000>, string>>
+  type testT2 = Expect<Equal<Slice<`abc${string}`, 0, 1000>, string>>
+  type testT3 = Expect<Equal<Slice<`abc${string}`, -1000>, string>>
+  type testT4 = Expect<Equal<Slice<string, 1000>, string>>
+}
+
+namespace FractionalIndexTests {
+  type test1 = Expect<Equal<Slice<'abcde', 1.5>, 'bcde'>>
+  type test2 = Expect<Equal<Slice<'abcde', -1.5>, 'e'>>
+  type test3 = Expect<Equal<Slice<'abcde', 0.5>, 'abcde'>>
+  type test4 = Expect<Equal<Slice<'abcde', -0.5>, 'abcde'>>
+  type test5 = Expect<Equal<Slice<'abcde', 0, 2.5>, 'ab'>>
+  type test6 = Expect<Equal<Slice<'abcde', 0, -0.5>, ''>>
+  type test7 = Expect<Equal<Slice<'abcde', 1.5, -1.5>, 'bcd'>>
+  type test8 = Expect<Equal<Slice<'abcde', 1e-7>, 'abcde'>>
+  type test9 = Expect<Equal<Slice<'abcde', 0, -1e-7>, ''>>
+  type test10 = Expect<Equal<Slice<'ab' | 'abc', -1.5>, 'b' | 'c'>>
+
+  type testT1 = Expect<Equal<Slice<`abc${string}`, 1.5>, `bc${string}`>>
+  type testT2 = Expect<Equal<Slice<`abc${string}`, 0, 2.5>, 'ab'>>
+  type testT3 = Expect<Equal<Slice<`abc${string}`, -1.5>, string>>
+}
+
+namespace BrandedIndexTests {
+  type Index = number & { __brand: 'i' }
+  type test1 = Expect<Equal<Slice<'abc', Index>, string>>
+  type test2 = Expect<Equal<Slice<'abc', 0, Index>, string>>
+  type test3 = Expect<Equal<Slice<'abc', Index, 2>, string>>
+  type test4 = Expect<Equal<Slice<'ab' | 'abc', Index>, string>>
+  type test5 = Expect<Equal<Slice<'abc', -1, Index>, string>>
+}
+
 namespace AnyTests {
   type test1 = Expect<Equal<Slice<any>, string>>
   type test2 = Expect<Equal<Slice<any, 0>, string>>
@@ -184,6 +242,61 @@ describe('slice', () => {
     )
     expect(result3).toEqual(['bc', 'xy'])
     type test3 = Expect<Equal<typeof result3, ('bc' | 'xy')[]>>
+  })
+
+  test('should accept indices of any size', () => {
+    const result = slice('abc', 1000)
+    expect(result).toEqual('')
+    type test = Expect<Equal<typeof result, ''>>
+
+    const result2 = slice('abc', -1000)
+    expect(result2).toEqual('abc')
+    type test2 = Expect<Equal<typeof result2, 'abc'>>
+
+    const result3 = slice('abc', 1, 5000)
+    expect(result3).toEqual('bc')
+    type test3 = Expect<Equal<typeof result3, 'bc'>>
+
+    const result4 = slice('abc', -5000, -1)
+    expect(result4).toEqual('ab')
+    type test4 = Expect<Equal<typeof result4, 'ab'>>
+
+    const result5 = slice('abc', 0, Number.POSITIVE_INFINITY as 1e999)
+    expect(result5).toEqual('abc')
+    type test5 = Expect<Equal<typeof result5, 'abc'>>
+
+    const result6 = slice('abc', -1e21)
+    expect(result6).toEqual('abc')
+    type test6 = Expect<Equal<typeof result6, 'abc'>>
+  })
+
+  test('should not guess a literal for a branded number index', () => {
+    const index = 1 as number & { __brand: 'i' }
+    const result = slice('abc', index)
+    expect(result).toEqual('bc')
+    type test = Expect<Equal<typeof result, string>>
+
+    const result2 = slice('abc', 0, index)
+    expect(result2).toEqual('a')
+    type test2 = Expect<Equal<typeof result2, string>>
+  })
+
+  test('should truncate non-integer indices toward zero', () => {
+    const result = slice('abcde', 1.5)
+    expect(result).toEqual('bcde')
+    type test = Expect<Equal<typeof result, 'bcde'>>
+
+    const result2 = slice('abcde', -1.5)
+    expect(result2).toEqual('e')
+    type test2 = Expect<Equal<typeof result2, 'e'>>
+
+    const result3 = slice('abcde', -0.5)
+    expect(result3).toEqual('abcde')
+    type test3 = Expect<Equal<typeof result3, 'abcde'>>
+
+    const result4 = slice('abcde', 0.5, 2.5)
+    expect(result4).toEqual('ab')
+    type test4 = Expect<Equal<typeof result4, 'ab'>>
   })
 
   test('should keep the rest of a template literal open when slicing at its hole', () => {
