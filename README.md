@@ -508,9 +508,30 @@ const result = trimStart(str)
 
 ## Type guards
 
-These are [type-guard](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#using-type-predicates) versions of [`includes`](#includes), [`startsWith`](#startswith), and [`endsWith`](#endswith). Instead of returning a strongly-typed boolean, they **narrow** the input string — keeping only the members of a string-literal union that satisfy the check, in both branches of the condition.
+These are [type-guard](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#using-type-predicates) versions of [`includes`](#includes), [`startsWith`](#startswith), and [`endsWith`](#endswith). Instead of returning a strongly-typed boolean, they **narrow** the input string:
+
+- A member of a string-literal union that always satisfies the check is removed from the else branch, and one that never does is removed from the true branch.
+- A non-literal string, such as `string` or `` `id-${string}` ``, is narrowed in the true branch to the strings that can satisfy the check, and stays whole in the else branch:
+
+```ts
+import { startsWithGuard } from 'string-ts'
+
+declare const path: string
+
+if (startsWithGuard(path, '/')) {
+  path
+  // ^ `/${string}`
+} else {
+  path
+  // ^ string
+}
+```
+
+- When narrowing would leave out a string that can reach one of the branches, the call returns a plain `boolean` and doesn't narrow at all. That is the case when a member may or may not satisfy the check and no narrower type holds the strings of it that can: a `string` search, a literal text with a `number` position, or a text such as `` `${string}a${string}` `` searched for `'a'` from position `1`.
 
 _Note: a TypeScript type predicate always surfaces a plain `boolean` to the caller, so these functions trade the literal `true`/`false` return of their counterparts for the ability to narrow. Reach for the plain function when you want the literal boolean, and for the `*Guard` function when you want narrowing._
+
+_Known limitation: a literal member that satisfies the check for some members of a union of searches or positions and not for others is kept in the true branch, but it is also removed from the else branch. For instance, with `startsWithGuard(text, 'c', position)` where `text` is `'abc' | 'bcd'` and `position` is `2 | undefined`, the else branch is `'bcd'`, although `'abc'` gets there when `position` is `undefined`._
 
 ### includesGuard
 
@@ -531,6 +552,16 @@ if (includesGuard(reportType, 'Calendar')) {
   reportType
   //  ^ 'HouseFirstReading'
 }
+
+declare const query: string
+
+if (includesGuard(query, '?')) {
+  query
+  // ^ `${string}?${string}`
+} else {
+  query
+  // ^ string
+}
 ```
 
 ### startsWithGuard
@@ -545,6 +576,19 @@ declare const reportType: 'HouseCalendar' | 'SenateCalendar'
 if (startsWithGuard(reportType, 'House')) {
   reportType
   //  ^ 'HouseCalendar'
+} else {
+  reportType
+  //  ^ 'SenateCalendar'
+}
+
+declare const id: 'none' | `id-${string}`
+
+if (startsWithGuard(id, 'id-1')) {
+  id
+  // ^ `id-1${string}`
+} else {
+  id
+  // ^ 'none' | `id-${string}`
 }
 ```
 
@@ -560,6 +604,19 @@ declare const reportType: 'HouseCalendar' | 'HouseFirstReading'
 if (endsWithGuard(reportType, 'Calendar')) {
   reportType
   //  ^ 'HouseCalendar'
+} else {
+  reportType
+  //  ^ 'HouseFirstReading'
+}
+
+declare const fileName: string
+
+if (endsWithGuard(fileName, '.ts')) {
+  fileName
+  //  ^ `${string}.ts`
+} else {
+  fileName
+  //  ^ string
 }
 ```
 
@@ -963,10 +1020,13 @@ St.TrimStart<' hello world '> // 'hello world '
 St.Truncate<'hello world', 9, '[...]'> // 'hello[...]
 St.Words<'hello-world'> // ['hello', 'world']
 
-// Type-guard filters: keep the union members that satisfy the check
+// Type-guard filters: keep the union members that may satisfy the check
 St.WhenIncludes<'abcde' | 'xyz', 'bcd'> // 'abcde'
+St.WhenIncludes<string, 'bcd'> // `${string}bcd${string}`
 St.WhenStartsWith<'abc' | 'xyz', 'a'> // 'abc'
+St.WhenStartsWith<string, 'a'> // `a${string}`
 St.WhenEndsWith<'abc' | 'xyz', 'c'> // 'abc'
+St.WhenEndsWith<string, 'c'> // `${string}c`
 ```
 
 ### Casing type utilities

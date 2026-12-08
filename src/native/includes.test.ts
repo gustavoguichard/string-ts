@@ -273,7 +273,9 @@ namespace GuardTypeTests {
   // a single non-matching member narrows to `never`
   type test3 = Expect<Equal<WhenIncludes<'xyz', 'bcd'>, never>>
   // non-literal members can't be ruled out, so they're kept
-  type test4 = Expect<Equal<WhenIncludes<string, 'bcd'>, string>>
+  type test4 = Expect<
+    Equal<WhenIncludes<string, 'bcd'>, `${string}bcd${string}`>
+  >
   type test5 = Expect<Equal<WhenIncludes<'abcde', string>, 'abcde'>>
   // honors the position argument
   type test6 = Expect<Equal<WhenIncludes<'abcde', 'a', 1>, never>>
@@ -284,8 +286,35 @@ namespace GuardTypeTests {
   >
   type test10 = Expect<Equal<WhenIncludes<'ab' | 'ba', 'a', 1.5>, 'ba'>>
   type test11 = Expect<
-    Equal<WhenIncludes<`ab${string}` | 'xy', 'z'>, `ab${string}`>
+    Equal<
+      WhenIncludes<`ab${string}` | 'xy', 'z'>,
+      `ab${string}` & `${string}z${string}`
+    >
   >
+}
+
+namespace NonLiteralGuardTypeTests {
+  type test1 = Expect<
+    Equal<WhenIncludes<string, 'a', number>, `${string}a${string}`>
+  >
+  type test2 = Expect<
+    Equal<WhenIncludes<`${string}a`, 'b'>, `${string}a` & `${string}b${string}`>
+  >
+  type test3 = Expect<
+    Equal<
+      WhenIncludes<string, 'a' | 'b'>,
+      `${string}a${string}` | `${string}b${string}`
+    >
+  >
+  type test4 = Expect<
+    Equal<WhenIncludes<string, `ab${string}`>, `${string}ab${string}`>
+  >
+  type test5 = Expect<Equal<WhenIncludes<string, '', number>, string>>
+  type test6 = Expect<Equal<WhenIncludes<string, string>, string>>
+  type test7 = Expect<
+    Equal<WhenIncludes<`${string}a${string}`, 'a', 1>, `${string}a${string}`>
+  >
+  type test8 = Expect<Equal<WhenIncludes<Uppercase<string>, 'a'>, never>>
 }
 
 describe('includesGuard', () => {
@@ -345,6 +374,94 @@ describe('includesGuard', () => {
         type test = Expect<Equal<typeof text, 'xyz'>>
         throw new Error('unreachable')
       }
+    })
+  })
+
+  describe('with a non-literal text', () => {
+    test('narrows a string to the strings that contain the search', () => {
+      const text = 'xay' as string
+      if (includesGuard(text, 'a')) {
+        type test = Expect<Equal<typeof text, `${string}a${string}`>>
+        expect(text).toBe('xay')
+      } else {
+        type test = Expect<Equal<typeof text, string>>
+        throw new Error('expected xay to include a')
+      }
+    })
+    test('keeps a string whole in the else branch', () => {
+      const text = 'xay' as string
+      if (includesGuard(text, 'a', 2)) {
+        type test = Expect<Equal<typeof text, `${string}a${string}`>>
+        throw new Error('expected xay not to include a from 2')
+      } else {
+        type test = Expect<Equal<typeof text, string>>
+        expect(text).toBe('xay')
+      }
+    })
+    test('narrows a template member and keeps it in the else branch', () => {
+      const text = 'id-1' as 'none' | `id-${string}`
+      if (includesGuard(text, 'x')) {
+        type test = Expect<
+          Equal<typeof text, `id-${string}` & `${string}x${string}`>
+        >
+        throw new Error('expected id-1 not to include x')
+      } else {
+        type test = Expect<Equal<typeof text, 'none' | `id-${string}`>>
+        expect(text).toBe('id-1')
+      }
+    })
+  })
+
+  describe('when narrowing would be wrong in a branch', () => {
+    test('does not narrow with a non-literal search', () => {
+      const text = 'abc' as string
+      const search = 'x' as string
+      const result = includesGuard(text, search)
+      type test = Expect<Equal<typeof result, boolean>>
+      expect(result).toBe(false)
+      if (includesGuard(text, search)) {
+        type test = Expect<Equal<typeof text, string>>
+        throw new Error('expected abc not to include x')
+      } else {
+        type test = Expect<Equal<typeof text, string>>
+        expect(text).toBe('abc')
+      }
+    })
+    test('does not narrow a literal with a non-literal position', () => {
+      const text = 'abc' as 'abc' | 'xyz'
+      const position = 1 as number
+      if (includesGuard(text, 'a', position)) {
+        type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
+        throw new Error('expected abc not to include a from 1')
+      } else {
+        type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
+        expect(text).toBe('abc')
+      }
+    })
+    test('does not narrow a member that has no narrower type', () => {
+      const text = 'ab' as `${string}a${string}`
+      if (includesGuard(text, 'a', 1)) {
+        type test = Expect<Equal<typeof text, `${string}a${string}`>>
+        throw new Error('expected ab not to include a from 1')
+      } else {
+        type test = Expect<Equal<typeof text, `${string}a${string}`>>
+        expect(text).toBe('ab')
+      }
+    })
+  })
+
+  describe('in a generic function', () => {
+    test('narrows to the deferred filter', () => {
+      const check = <X extends string>(text: X) => {
+        if (includesGuard(text, 'a')) {
+          type test = Expect<Equal<typeof text, WhenIncludes<X, 'a'>>>
+          return true
+        }
+        type test = Expect<Equal<typeof text, X>>
+        return false
+      }
+      expect(check('xay')).toBe(true)
+      expect(check('xyz')).toBe(false)
     })
   })
 

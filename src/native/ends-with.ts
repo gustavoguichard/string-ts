@@ -1,4 +1,12 @@
 import type {
+  GuardCase,
+  GuardContains,
+  GuardLiteral,
+  GuardNarrow,
+  GuardResidue,
+  GuardResidueGate,
+} from '../internal/guards.js'
+import type {
   All,
   IsNumberLiteral,
   IsStringLiteral,
@@ -125,23 +133,103 @@ export function endsWith(text: string, search: string, position = text.length) {
 }
 
 /**
- * Narrows a string-literal union to the members that end with another string.
- * It keeps every member for which `EndsWith` isn't provably `false`, so
- * non-literal members are preserved instead of being narrowed to `never`.
+ * Narrows a union of strings to the members that may end with another
+ * string: the type `endsWithGuard` narrows its text to in the true branch.
+ * A member for which `EndsWith` is `false` is dropped. A literal member is
+ * kept whole otherwise. A non-literal member that may or may not end with it
+ * is narrowed to the strings of it that can, such as `` `${string}a` `` for
+ * `string` and `'a'`, when that is a narrower type, so it also stays whole in
+ * the else branch.
  * When `P` is omitted each member is checked against its own end.
  * T: The union to filter.
  * S: The string to search for.
  * P: The position the search should end.
+ * @example
+ * type A = WhenEndsWith<'abc' | 'xyz', 'c'> // 'abc'
+ * type B = WhenEndsWith<string, 'a'> // `${string}a`
  */
 export type WhenEndsWith<
   T extends string,
   S extends string,
   P extends number | undefined = undefined,
-> = T extends unknown ? (EndsWith<T, S, P> extends false ? never : T) : never
+> = T extends unknown
+  ? IsStringLiteral<T> extends true
+    ? EndsWith<T, S, P> extends false
+      ? never
+      : T
+    : GuardNarrow<T, _EndsWithCases<T, S, P>>
+  : never
+
+type _EndsWithCases<
+  T extends string,
+  S extends string,
+  P extends number | undefined,
+> = S extends unknown
+  ? P extends unknown
+    ? GuardCase<
+        T,
+        S extends '' ? true : EndsWith<T, S, P>,
+        _EndsWithPattern<S, P>
+      >
+    : never
+  : never
+
+type _EndsWithPattern<
+  S extends string,
+  P extends number | undefined,
+> = P extends number
+  ? IsNumberLiteral<P> extends true
+    ? `${P}` extends `${string}e+${string}` | 'Infinity'
+      ? _EndsWithEnd<S>
+      : GuardContains<GuardLiteral<S>>
+    : GuardContains<GuardLiteral<S>>
+  : _EndsWithEnd<S>
+
+type _EndsWithEnd<S extends string> =
+  IsStringLiteral<S> extends true
+    ? `${string}${S}`
+    : GuardContains<GuardLiteral<S>>
+
+type _EndsWithResidue<
+  T extends string,
+  S extends string,
+  P extends number | undefined,
+> = GuardResidueGate<
+  T extends unknown ? GuardResidue<T, _EndsWithCases<T, S, P>> : never
+>
 
 /**
+ * The form of `endsWithGuard` that doesn't narrow `text`. TypeScript picks it
+ * when a member of the text may or may not end with the search and no type
+ * would hold it in both branches, such as with a `string` search.
+ * @param text the string to search.
+ * @param search the string to search with.
+ * @returns whether the text ends with the search string.
+ */
+export function endsWithGuard<T extends string, S extends string>(
+  text: T,
+  search: S & _EndsWithResidue<T, S, undefined>
+): boolean
+/**
+ * The form of `endsWithGuard` that doesn't narrow `text`. TypeScript picks it
+ * when a member of the text may or may not end with the search and no type
+ * would hold it in both branches, such as a literal text with a `number`
+ * position.
+ * @param text the string to search.
+ * @param search the string to search with.
+ * @param position the index the search should end at.
+ * @returns whether the text ends with the search string.
+ */
+export function endsWithGuard<
+  T extends string,
+  S extends string,
+  P extends number | undefined,
+>(text: T, search: S & _EndsWithResidue<T, S, P>, position: P): boolean
+/**
  * A type-guard version of `endsWith`. It narrows the input string to the
- * members of a string-literal union that end with the search string.
+ * members of a string-literal union that end with the search string, and a
+ * non-literal string such as `string` to the strings that do, such as
+ * `` `${string}a` ``, keeping it whole in the else branch.
  * Unlike `endsWith`, it returns a plain `boolean` (a type predicate can't also
  * surface the literal `true`/`false`), trading that literal for narrowing.
  * @param text the string to search.
@@ -151,6 +239,15 @@ export type WhenEndsWith<
  * declare const x: 'HouseCalendar' | 'HouseFirstReading'
  * if (endsWithGuard(x, 'Calendar')) {
  *   x // 'HouseCalendar'
+ * } else {
+ *   x // 'HouseFirstReading'
+ * }
+ * @example
+ * declare const s: string
+ * if (endsWithGuard(s, 'a')) {
+ *   s // `${string}a`
+ * } else {
+ *   s // string
  * }
  */
 export function endsWithGuard<T extends string, S extends string>(
@@ -159,7 +256,9 @@ export function endsWithGuard<T extends string, S extends string>(
 ): text is WhenEndsWith<T, S>
 /**
  * A type-guard version of `endsWith`. It narrows the input string to the
- * members of a string-literal union that end with the search string.
+ * members of a string-literal union that end with the search string, and a
+ * non-literal string such as `string` to the strings that contain it, such as
+ * `` `${string}a${string}` ``, keeping it whole in the else branch.
  * Unlike `endsWith`, it returns a plain `boolean` (a type predicate can't also
  * surface the literal `true`/`false`), trading that literal for narrowing.
  * @param text the string to search.

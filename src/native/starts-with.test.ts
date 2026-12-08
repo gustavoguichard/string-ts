@@ -273,7 +273,7 @@ namespace GuardTypeTests {
   // a single non-matching member narrows to `never`
   type test3 = Expect<Equal<WhenStartsWith<'xyz', 'a'>, never>>
   // non-literal members can't be ruled out, so they're kept
-  type test4 = Expect<Equal<WhenStartsWith<string, 'a'>, string>>
+  type test4 = Expect<Equal<WhenStartsWith<string, 'a'>, `a${string}`>>
   type test5 = Expect<Equal<WhenStartsWith<'abc', string>, 'abc'>>
   // honors the position argument
   type test6 = Expect<
@@ -284,9 +284,41 @@ namespace GuardTypeTests {
     Equal<WhenStartsWith<'abc' | 'xbc' | 'xyz', 'b', 1.5>, 'abc' | 'xbc'>
   >
   type test9 = Expect<Equal<WhenStartsWith<'abc' | 'xyz', 'a', -0.5>, 'abc'>>
-  type test10 = Expect<Equal<WhenStartsWith<string, 'a', 0.5>, string>>
+  type test10 = Expect<Equal<WhenStartsWith<string, 'a', 0.5>, `a${string}`>>
   type test11 = Expect<
-    Equal<WhenStartsWith<Uppercase<string>, 'A', 0.9>, Uppercase<string>>
+    Equal<
+      WhenStartsWith<Uppercase<string>, 'A', 0.9>,
+      Uppercase<string> & `A${string}`
+    >
+  >
+}
+
+namespace NonLiteralGuardTypeTests {
+  type test1 = Expect<
+    Equal<WhenStartsWith<string, 'a', 1>, `${string}a${string}`>
+  >
+  type test2 = Expect<Equal<WhenStartsWith<`x${string}`, 'xy'>, `xy${string}`>>
+  type test3 = Expect<
+    Equal<WhenStartsWith<'abc' | `x${string}`, 'xy'>, `xy${string}`>
+  >
+  type test4 = Expect<
+    Equal<WhenStartsWith<string, 'a' | 'b'>, `a${string}` | `b${string}`>
+  >
+  type test5 = Expect<
+    Equal<
+      WhenStartsWith<string, 'a', 0 | 2>,
+      `a${string}` | `${string}a${string}`
+    >
+  >
+  type test6 = Expect<
+    Equal<WhenStartsWith<string, `ab${string}`>, `ab${string}`>
+  >
+  type test7 = Expect<Equal<WhenStartsWith<string, 'a', 1e21>, never>>
+  type test8 = Expect<Equal<WhenStartsWith<string, ''>, string>>
+  type test9 = Expect<Equal<WhenStartsWith<string, '', number>, string>>
+  type test10 = Expect<Equal<WhenStartsWith<string, string>, string>>
+  type test11 = Expect<
+    Equal<WhenStartsWith<`${string}a${string}`, 'a', 1>, `${string}a${string}`>
   >
 }
 
@@ -393,6 +425,123 @@ describe('startsWithGuard', () => {
         type test = Expect<Equal<typeof value, 'ab'>>
         throw new Error('expected ba to start with b')
       }
+    })
+  })
+
+  describe('with a non-literal text', () => {
+    test('narrows a string to the strings that start with the search', () => {
+      const text = 'abc' as string
+      if (startsWithGuard(text, 'a')) {
+        type test = Expect<Equal<typeof text, `a${string}`>>
+        expect(text).toBe('abc')
+      } else {
+        type test = Expect<Equal<typeof text, string>>
+        throw new Error('expected abc to start with a')
+      }
+    })
+    test('keeps a string whole in the else branch', () => {
+      const text = 'xyz' as string
+      if (startsWithGuard(text, 'a')) {
+        type test = Expect<Equal<typeof text, `a${string}`>>
+        throw new Error('expected xyz not to start with a')
+      } else {
+        type test = Expect<Equal<typeof text, string>>
+        expect(text).toBe('xyz')
+      }
+    })
+    test('narrows a string to the strings that contain the search with a position', () => {
+      const text = 'xbc' as string
+      if (startsWithGuard(text, 'b', 1)) {
+        type test = Expect<Equal<typeof text, `${string}b${string}`>>
+        expect(text).toBe('xbc')
+      } else {
+        type test = Expect<Equal<typeof text, string>>
+        throw new Error('expected xbc to start with b at 1')
+      }
+    })
+    test('keeps a template member that may fail in the else branch', () => {
+      const text = 'id-2' as 'none' | `id-${string}`
+      if (startsWithGuard(text, 'id-1')) {
+        type test = Expect<Equal<typeof text, `id-1${string}`>>
+        throw new Error('expected id-2 not to start with id-1')
+      } else {
+        type test = Expect<Equal<typeof text, 'none' | `id-${string}`>>
+        expect(text).toBe('id-2')
+      }
+    })
+    test('narrows a template to the strings of it that start with the search', () => {
+      const text = 'ab' as `${string}b${string}`
+      if (startsWithGuard(text, 'b')) {
+        type test = Expect<Equal<typeof text, `b${string}`>>
+        throw new Error('expected ab not to start with b')
+      } else {
+        type test = Expect<Equal<typeof text, `${string}b${string}`>>
+        expect(text).toBe('ab')
+      }
+    })
+    test('keeps every member for an empty search', () => {
+      const text = 'abc' as string
+      const position = 9 as number
+      if (startsWithGuard(text, '', position)) {
+        type test = Expect<Equal<typeof text, string>>
+        expect(text).toBe('abc')
+      } else {
+        type test = Expect<Equal<typeof text, never>>
+        throw new Error('expected an empty search to match')
+      }
+    })
+  })
+
+  describe('when narrowing would be wrong in a branch', () => {
+    test('does not narrow with a non-literal search', () => {
+      const text = 'abc' as string
+      const search = 'x' as string
+      const result = startsWithGuard(text, search)
+      type test = Expect<Equal<typeof result, boolean>>
+      expect(result).toBe(false)
+      if (startsWithGuard(text, search)) {
+        type test = Expect<Equal<typeof text, string>>
+        throw new Error('expected abc not to start with x')
+      } else {
+        type test = Expect<Equal<typeof text, string>>
+        expect(text).toBe('abc')
+      }
+    })
+    test('does not narrow a literal with a non-literal position', () => {
+      const text = 'abc' as 'abc' | 'xyz'
+      const position = 2 as number
+      if (startsWithGuard(text, 'b', position)) {
+        type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
+        throw new Error('expected abc not to start with b at 2')
+      } else {
+        type test = Expect<Equal<typeof text, 'abc' | 'xyz'>>
+        expect(text).toBe('abc')
+      }
+    })
+    test('does not narrow a member that has no narrower type', () => {
+      const text = 'ab' as `${string}b${string}`
+      if (startsWithGuard(text, 'b', 1)) {
+        type test = Expect<Equal<typeof text, `${string}b${string}`>>
+        expect(text).toBe('ab')
+      } else {
+        type test = Expect<Equal<typeof text, `${string}b${string}`>>
+        throw new Error('expected ab to start with b at 1')
+      }
+    })
+  })
+
+  describe('in a generic function', () => {
+    test('narrows to the deferred filter', () => {
+      const check = <X extends string>(text: X) => {
+        if (startsWithGuard(text, 'a')) {
+          type test = Expect<Equal<typeof text, WhenStartsWith<X, 'a'>>>
+          return true
+        }
+        type test = Expect<Equal<typeof text, X>>
+        return false
+      }
+      expect(check('abc')).toBe(true)
+      expect(check('xyz')).toBe(false)
     })
   })
 })

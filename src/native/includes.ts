@@ -1,3 +1,11 @@
+import type {
+  GuardCase,
+  GuardContains,
+  GuardLiteral,
+  GuardNarrow,
+  GuardResidue,
+  GuardResidueGate,
+} from '../internal/guards.js'
 import type { IsNumberLiteral, IsStringLiteral } from '../internal/literals.js'
 import type { Slice } from './slice.js'
 
@@ -129,22 +137,90 @@ export function includes(text: string, search: string, position = 0) {
 }
 
 /**
- * Narrows a string-literal union to the members that include another string.
- * It keeps every member for which `Includes` isn't provably `false`, so
- * non-literal members are preserved instead of being narrowed to `never`.
+ * Narrows a union of strings to the members that may include another string:
+ * the type `includesGuard` narrows its text to in the true branch. A member
+ * for which `Includes` is `false` is dropped. A literal member is kept whole
+ * otherwise. A non-literal member that may or may not include it is narrowed
+ * to the strings of it that can, such as `` `${string}a${string}` `` for
+ * `string` and `'a'`, when that is a narrower type, so it also stays whole in
+ * the else branch.
  * T: The union to filter.
  * S: The string to search for.
  * P: The position to start the search.
+ * @example
+ * type A = WhenIncludes<'abcde' | 'xyz', 'bcd'> // 'abcde'
+ * type B = WhenIncludes<string, 'a'> // `${string}a${string}`
  */
 export type WhenIncludes<
   T extends string,
   S extends string,
   P extends number = 0,
-> = T extends unknown ? (Includes<T, S, P> extends false ? never : T) : never
+> = T extends unknown
+  ? IsStringLiteral<T> extends true
+    ? Includes<T, S, P> extends false
+      ? never
+      : T
+    : GuardNarrow<T, _IncludesCases<T, S, P>>
+  : never
+
+type _IncludesCases<
+  T extends string,
+  S extends string,
+  P extends number,
+> = S extends unknown
+  ? P extends unknown
+    ? GuardCase<
+        T,
+        S extends '' ? true : Includes<T, S, P>,
+        GuardContains<GuardLiteral<S>>
+      >
+    : never
+  : never
+
+type _IncludesResidue<
+  T extends string,
+  S extends string,
+  P extends number,
+> = GuardResidueGate<
+  T extends unknown ? GuardResidue<T, _IncludesCases<T, S, P>> : never
+>
 
 /**
+ * The form of `includesGuard` that doesn't narrow `text`. TypeScript picks it
+ * when a member of the text may or may not include the search and no type
+ * would hold it in both branches, such as with a `string` search.
+ * @param text the string to search
+ * @param search the string to search with
+ * @returns whether the text contains the search string.
+ */
+export function includesGuard<T extends string, S extends string>(
+  text: T,
+  search: S & _IncludesResidue<T, S, 0>
+): boolean
+/**
+ * The form of `includesGuard` that doesn't narrow `text`. TypeScript picks it
+ * when a member of the text may or may not include the search and no type
+ * would hold it in both branches, such as a literal text with a `number`
+ * position.
+ * @param text the string to search
+ * @param search the string to search with
+ * @param position the index to start search at
+ * @returns whether the text contains the search string.
+ */
+export function includesGuard<
+  T extends string,
+  S extends string,
+  P extends number | undefined,
+>(
+  text: T,
+  search: S & _IncludesResidue<T, S, P extends number ? P : 0>,
+  position: P
+): boolean
+/**
  * A type-guard version of `includes`. It narrows the input string to the
- * members of a string-literal union that include the search string.
+ * members of a string-literal union that include the search string, and a
+ * non-literal string such as `string` to the strings that do, such as
+ * `` `${string}a${string}` ``, keeping it whole in the else branch.
  * Unlike `includes`, it returns a plain `boolean` (a type predicate can't also
  * surface the literal `true`/`false`), trading that literal for narrowing.
  * @param text the string to search
@@ -154,6 +230,15 @@ export type WhenIncludes<
  * declare const x: 'HouseCalendar' | 'SenateCalendar' | 'HouseFirstReading'
  * if (includesGuard(x, 'Calendar')) {
  *   x // 'HouseCalendar' | 'SenateCalendar'
+ * } else {
+ *   x // 'HouseFirstReading'
+ * }
+ * @example
+ * declare const s: string
+ * if (includesGuard(s, 'a')) {
+ *   s // `${string}a${string}`
+ * } else {
+ *   s // string
  * }
  */
 export function includesGuard<T extends string, S extends string>(
@@ -162,7 +247,9 @@ export function includesGuard<T extends string, S extends string>(
 ): text is WhenIncludes<T, S>
 /**
  * A type-guard version of `includes`. It narrows the input string to the
- * members of a string-literal union that include the search string.
+ * members of a string-literal union that include the search string, and a
+ * non-literal string such as `string` to the strings that do, such as
+ * `` `${string}a${string}` ``, keeping it whole in the else branch.
  * Unlike `includes`, it returns a plain `boolean` (a type predicate can't also
  * surface the literal `true`/`false`), trading that literal for narrowing.
  * @param text the string to search
