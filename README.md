@@ -389,7 +389,7 @@ const result4 = slice(str, -20, 5)
 //    ^ 'hello'
 ```
 
-Negative indices count from the end of the string. As in the native method, an index past the start is clamped to the start.
+Negative indices count from the end of the string. As in the native method, an index past the start is clamped to the start. An index typed `number` rather than a literal gives `string`, however long the string.
 
 For a template literal type, the literal characters from the start index up to the first non-literal hole (such as `${string}`) are kept. A slice that takes any part of a hole is never a guessed literal: without an end index, a slice that starts before the hole keeps it as a template; otherwise the result is non-literal, usually `string`.
 

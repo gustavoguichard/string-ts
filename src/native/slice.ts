@@ -4,6 +4,7 @@ import type { Math } from '../internal/math.js'
 /**
  * Slices a string from a startIndex to an endIndex.
  * Negative indices count from the end and are clamped to the start of the string, for each member of a union.
+ * An index typed `number` rather than a literal gives `string`, however long the string.
  * For a template literal type, the literal characters from the start index up to the first non-literal hole are kept.
  * A slice that takes any part of a hole is never a guessed literal: without an end index, a slice that starts before
  * the hole keeps it as a template; otherwise the result is non-literal, usually `string`.
@@ -21,8 +22,12 @@ export type Slice<
   ? string
   : T extends unknown
     ? endIndex extends number
-      ? _Slice<T, _ClampIndex<T, startIndex>, _ClampIndex<T, endIndex>>
-      : _SliceStart<T, _ClampIndex<T, startIndex>>
+      ? number extends startIndex | endIndex
+        ? string
+        : _Slice<T, _ClampIndex<T, startIndex>, _ClampIndex<T, endIndex>>
+      : number extends startIndex
+        ? string
+        : _SliceStart<T, _ClampIndex<T, startIndex>>
     : never
 
 type _ClampIndex<T extends string, index extends number> = index extends unknown

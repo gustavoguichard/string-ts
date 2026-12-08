@@ -213,3 +213,72 @@ describe('slice', () => {
     type test2 = Expect<Equal<typeof result2, Uppercase<string>>>
   })
 })
+
+type Ten = 'abcdefghij'
+type Text60 = `${Ten}${Ten}${Ten}${Ten}${Ten}${Ten}`
+type Text300 = `${Text60}${Text60}${Text60}${Text60}${Text60}`
+
+namespace NumberIndexTests {
+  type test1 = Expect<Equal<Slice<Text60, number>, string>>
+  type test2 = Expect<Equal<Slice<Text60, number, number>, string>>
+  type test3 = Expect<Equal<Slice<Text60, 2, number>, string>>
+  type test4 = Expect<Equal<Slice<Text60, number, 2>, string>>
+  type test5 = Expect<Equal<Slice<Text60, -2, number>, string>>
+  type test6 = Expect<Equal<Slice<Text60 | 'abc', number>, string>>
+
+  type test7 = Expect<Equal<Slice<Text300, number>, string>>
+  type test8 = Expect<Equal<Slice<Text300, number, number>, string>>
+  type test9 = Expect<Equal<Slice<Text300, 2, number>, string>>
+  type test10 = Expect<Equal<Slice<Text300, number, 2>, string>>
+  type test11 = Expect<Equal<Slice<Text300, -2, number>, string>>
+  type test12 = Expect<Equal<Slice<Text300 | Text60, number>, string>>
+}
+
+describe('slice with a non-literal number index', () => {
+  const index = 2 as number
+
+  test('should return a string for a long literal text', () => {
+    const text = 'abcdefghij'.repeat(6) as Text60
+    const result = slice(text, index)
+    expect(result).toHaveLength(58)
+    type test = Expect<Equal<typeof result, string>>
+
+    const result2 = slice(text, index, index)
+    expect(result2).toEqual('')
+    type test2 = Expect<Equal<typeof result2, string>>
+
+    const result3 = slice(text, 2, index)
+    expect(result3).toEqual('')
+    type test3 = Expect<Equal<typeof result3, string>>
+
+    const result4 = slice(text, index, 4)
+    expect(result4).toEqual('cd')
+    type test4 = Expect<Equal<typeof result4, string>>
+  })
+
+  test('should return a string for a much longer literal text', () => {
+    const text = 'abcdefghij'.repeat(30) as Text300
+    const result = slice(text, index)
+    expect(result).toHaveLength(298)
+    type test = Expect<Equal<typeof result, string>>
+
+    const result2 = slice(text, index, index)
+    expect(result2).toEqual('')
+    type test2 = Expect<Equal<typeof result2, string>>
+
+    const result3 = slice(text, 2, index)
+    expect(result3).toEqual('')
+    type test3 = Expect<Equal<typeof result3, string>>
+
+    const result4 = slice(text, index, 4)
+    expect(result4).toEqual('cd')
+    type test4 = Expect<Equal<typeof result4, string>>
+  })
+
+  test('should return a string for a union of long literal texts', () => {
+    const text = 'abcdefghij'.repeat(30) as Text60 | Text300
+    const result = slice(text, index)
+    expect(result).toHaveLength(298)
+    type test = Expect<Equal<typeof result, string>>
+  })
+})
