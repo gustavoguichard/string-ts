@@ -1,5 +1,6 @@
 import type { Math } from '../internal/math.js'
 import type { Reverse } from '../utils/reverse.js'
+import type { Length } from './length.js'
 import type { Slice } from './slice.js'
 import type { StartsWith } from './starts-with.js'
 
@@ -45,8 +46,22 @@ export function endsWith<
   T extends string,
   S extends string,
   P extends number | undefined = undefined,
->(text: T, search: S, ...[position]: [] | [position: P] | [position?: P]) {
-  return text.endsWith(search, position) as EndsWith<T, S, P>
+>(
+  text: T,
+  search: S,
+  ...position: [] | [position: P] | [position?: P]
+): EndsWith<T, S, P>
+export function endsWith<
+  T extends string,
+  S extends string,
+  P extends number | undefined = Length<T>,
+>(
+  text: T,
+  search: S,
+  ...position: [] | [position: P] | [position?: P]
+): EndsWith<T, S, P>
+export function endsWith(text: string, search: string, position?: number) {
+  return text.endsWith(search, position)
 }
 
 /**

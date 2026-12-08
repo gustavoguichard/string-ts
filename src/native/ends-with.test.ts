@@ -153,6 +153,25 @@ describe('endsWith', () => {
     })
   })
 
+  describe('with explicit type arguments', () => {
+    test('should take a position that is not a type argument', () => {
+      const result = endsWith<'abc', 'c'>('abc', 'c', 3)
+      expect(result).toEqual(true)
+      type test1 = Expect<Equal<typeof result, true>>
+      const str = 'abc' as string
+      const suffix = 'c' as string
+      const position: number = 3
+      const wide = endsWith<string, string>(str, suffix, position)
+      expect(wide).toEqual(true)
+      type test2 = Expect<Equal<typeof wide, boolean>>
+    })
+    test('should check each member against its own end without a position', () => {
+      const result = endsWith<'ab' | 'cab', 'b'>('cab', 'b')
+      expect(result).toEqual(true)
+      type test = Expect<Equal<typeof result, true>>
+    })
+  })
+
   describe('with an explicit undefined position', () => {
     test('should check against the end of the text', () => {
       const result = endsWith(text, 'b', undefined)
