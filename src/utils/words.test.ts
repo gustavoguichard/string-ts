@@ -26,7 +26,6 @@ namespace WordsTests {
   type test5 = Expect<
     Equal<Words<"Where's the leak ma'am">, ["Where's", 'the', 'leak', "ma'am"]>
   >
-  type test6 = Expect<Equal<Words<'call toString'>, ['call', 'to', 'String']>>
 }
 
 type Mutable<Type> = {
@@ -78,13 +77,6 @@ describe('words', () => {
   test('it preserves apostrophes', () => {
     const expected = ["Where's", 'the', 'leak', "ma'am"] as const
     const result = words("Where's the leak ma'am")
-    expect(result).toEqual(expected)
-    type test = Expect<Equal<typeof result, Mutable<typeof expected>>>
-  })
-
-  test('it keeps words named like Object.prototype members', () => {
-    const expected = ['call', 'to', 'String'] as const
-    const result = words('call toString')
     expect(result).toEqual(expected)
     type test = Expect<Equal<typeof result, Mutable<typeof expected>>>
   })

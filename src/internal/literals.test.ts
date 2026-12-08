@@ -1,3 +1,5 @@
+import { type CamelCase, camelCase } from '../utils/word-case/camel-case.js'
+import { type Words, words } from '../utils/words.js'
 import type {
   All,
   Any,
@@ -147,6 +149,25 @@ namespace IsStringLiteralStrictTests {
   type testPropertyName15 = Expect<
     Equal<IsStringLiteralArray<['constructor', 'valueOf']>, true>
   >
+  type testPropertyName16 = Expect<
+    Equal<CamelCase<'my constructor'>, 'myConstructor'>
+  >
+  type testPropertyName17 = Expect<
+    Equal<Words<'call toString'>, ['call', 'to', 'String']>
+  >
 }
 
-test('dummy test', () => expect(true).toBe(true))
+describe('words named like Object.prototype members', () => {
+  test('camelCase keeps them', () => {
+    const result = camelCase('my constructor')
+    const expected = 'myConstructor'
+    expect(result).toEqual(expected)
+    type test = Expect<Equal<typeof result, typeof expected>>
+  })
+
+  test('words keeps them', () => {
+    const result = words('call toString')
+    expect(result).toEqual(['call', 'to', 'String'])
+    type test = Expect<Equal<typeof result, ['call', 'to', 'String']>>
+  })
+})
