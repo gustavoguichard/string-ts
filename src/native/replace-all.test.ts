@@ -105,33 +105,46 @@ describe('replaceAll fallback for runtimes without String.prototype.replaceAll',
   })
 
   test('keeps the flags of a RegExp lookup from another realm', () => {
-    const lookup = runInNewContext('/a/i') as RegExp
+    const lookup = runInNewContext('/a/gi') as RegExp
     expect(lookup instanceof RegExp).toBe(false)
     expect(withoutNativeReplaceAll(() => replaceAll('aAa', lookup, '-'))).toBe(
       '---'
     )
   })
 
-  test('treats a RegExp lookup without the g flag as the same RegExp with g added, so a sticky one stops at the first gap', () => {
-    const cases: [string, RegExp, string][] = [
-      ['a-b-c', /-/, '+'],
-      ['aAa', /a/i, '-'],
-      ['aba', /a/y, '-'],
-      ['aab', /a/y, '-'],
+  test('throws a TypeError for a RegExp lookup without the g flag, like the native method', () => {
+    const cases: [string, RegExp][] = [
+      ['a-b-c', /-/],
+      ['aAa', /a/i],
+      ['aba', /a/y],
+      ['', /a/],
+      ['aAa', runInNewContext('/a/i') as RegExp],
     ]
-    const results = withoutNativeReplaceAll(() =>
-      cases.map(([sentence, lookup, replacement]) =>
-        replaceAll(sentence, lookup, replacement)
+    for (const [sentence, lookup] of cases) {
+      expect(
+        () => Reflect.apply(nativeReplaceAll, sentence, [lookup, '-']),
+        `native with ${lookup}`
+      ).toThrow(TypeError)
+      expect(
+        () => withoutNativeReplaceAll(() => replaceAll(sentence, lookup, '-')),
+        `fallback with ${lookup}`
+      ).toThrow(TypeError)
+    }
+    expect(String.prototype.replaceAll).toBe(nativeReplaceAll)
+  })
+
+  test('leaves a sticky global RegExp lookup in the same state as the native method', () => {
+    const run = (replace: (lookup: RegExp) => string) => {
+      const lookup = /a/gy
+      lookup.lastIndex = 1
+      return [replace(lookup), lookup.lastIndex]
+    }
+    expect(
+      withoutNativeReplaceAll(() =>
+        run((lookup) => replaceAll('aab', lookup, '-'))
       )
-    )
-    expect(results).toEqual(['a+b+c', '---', '-ba', '--b'])
-    expect(results).toEqual(
-      cases.map(([sentence, lookup, replacement]) =>
-        Reflect.apply(nativeReplaceAll, sentence, [
-          new RegExp(lookup, `${lookup.flags}g`),
-          replacement,
-        ])
-      )
+    ).toEqual(
+      run((lookup) => Reflect.apply(nativeReplaceAll, 'aab', [lookup, '-']))
     )
   })
 
