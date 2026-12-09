@@ -13,16 +13,16 @@ Maintain consistent naming patterns throughout the codebase to improve readabili
 3. **Files**: Use `kebab-case` for all filenames (e.g., `camel-case.ts`, `trim-start.ts`)
 4. **Case Transformations**: Prefer direct naming (e.g., `camelCase`) over "to" prefix (e.g., `toCamelCase`)
 
-## Deprecated Functions
+## Renamed Functions
 
-For backward compatibility, older naming patterns should be preserved but marked as deprecated:
+When renaming a public function, keep the old name as a `@deprecated` alias until the next major version, then remove it:
 
 ```typescript
 /**
  * @deprecated
- * Use `camelCase` instead.
+ * Use `newName` instead.
  */
-export const toCamelCase = camelCase
+export const oldName = newName
 ```
 
 ## Examples
@@ -38,13 +38,6 @@ export type KebabCase<T extends string> = Lowercase<
 export function kebabCase<T extends string>(str: T): KebabCase<T> {
   return toLowerCase(delimiterCase(removeApostrophe(str), '-'))
 }
-
-// Deprecated function with notice
-/**
- * @deprecated
- * Use `kebabCase` instead.
- */
-export const toKebabCase = kebabCase
 ```
 
 ### Bad ❌
@@ -58,6 +51,6 @@ export function KebabCase<T extends string>(str: T) {
   return toLowerCase(delimiterCase(removeApostrophe(str), '-'))
 }
 
-// Missing deprecation notice
+// "to" prefix on a case transformation
 export const toKebabCase = kebabCase
 ```

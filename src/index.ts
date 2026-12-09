@@ -91,27 +91,21 @@ export type { Truncate } from './utils/truncate.js'
 export { truncate } from './utils/truncate.js'
 // Word casing
 export type { CamelCase } from './utils/word-case/camel-case.js'
-export { camelCase, toCamelCase } from './utils/word-case/camel-case.js'
+export { camelCase } from './utils/word-case/camel-case.js'
 export { capitalize } from './utils/word-case/capitalize.js'
 export type { ConstantCase } from './utils/word-case/constant-case.js'
-export {
-  constantCase,
-  toConstantCase,
-} from './utils/word-case/constant-case.js'
+export { constantCase } from './utils/word-case/constant-case.js'
 export type { DelimiterCase } from './utils/word-case/delimiter-case.js'
-export {
-  delimiterCase,
-  toDelimiterCase,
-} from './utils/word-case/delimiter-case.js'
+export { delimiterCase } from './utils/word-case/delimiter-case.js'
 export type { KebabCase } from './utils/word-case/kebab-case.js'
-export { kebabCase, toKebabCase } from './utils/word-case/kebab-case.js'
+export { kebabCase } from './utils/word-case/kebab-case.js'
 export { lowerCase } from './utils/word-case/lower-case.js'
 export type { PascalCase } from './utils/word-case/pascal-case.js'
-export { pascalCase, toPascalCase } from './utils/word-case/pascal-case.js'
+export { pascalCase } from './utils/word-case/pascal-case.js'
 export type { SnakeCase } from './utils/word-case/snake-case.js'
-export { snakeCase, toSnakeCase } from './utils/word-case/snake-case.js'
+export { snakeCase } from './utils/word-case/snake-case.js'
 export type { TitleCase } from './utils/word-case/title-case.js'
-export { titleCase, toTitleCase } from './utils/word-case/title-case.js'
+export { titleCase } from './utils/word-case/title-case.js'
 export { uncapitalize } from './utils/word-case/uncapitalize.js'
 export { upperCase } from './utils/word-case/upper-case.js'
 export type { Words } from './utils/words.js'

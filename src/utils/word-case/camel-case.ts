@@ -21,10 +21,3 @@ export type CamelCase<T extends string> = Uncapitalize<
 export function camelCase<T extends string>(str: T): CamelCase<T> {
   return uncapitalize(pascalCase(removeApostrophe(str)))
 }
-
-/**
- * @deprecated
- * Use `camelCase` instead.
- * Read more about the deprecation [here](https://github.com/gustavoguichard/string-ts/issues/44).
- */
-export const toCamelCase = camelCase

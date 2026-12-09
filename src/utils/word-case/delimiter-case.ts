@@ -25,10 +25,3 @@ export function delimiterCase<T extends string, D extends string>(
 ): DelimiterCase<T, D> {
   return join(words(removeApostrophe(str)), delimiter)
 }
-
-/**
- * @deprecated
- * Use `delimiterCase` instead.
- * Read more about the deprecation [here](https://github.com/gustavoguichard/string-ts/issues/44).
- */
-export const toDelimiterCase = delimiterCase

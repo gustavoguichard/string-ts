@@ -20,10 +20,3 @@ export type KebabCase<T extends string> = Lowercase<
 export function kebabCase<T extends string>(str: T): KebabCase<T> {
   return toLowerCase(delimiterCase(removeApostrophe(str), '-'))
 }
-
-/**
- * @deprecated
- * Use `kebabCase` instead.
- * Read more about the deprecation [here](https://github.com/gustavoguichard/string-ts/issues/44).
- */
-export const toKebabCase = kebabCase
