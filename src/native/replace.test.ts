@@ -10,6 +10,11 @@ namespace TypeTests {
   type test5 = Expect<Equal<Replace<'some nice string', string, '-'>, string>>
   type test6 = Expect<Equal<Replace<'some nice string', ' ', string>, string>>
   type test7 = Expect<Equal<Replace<'a-b' | 'c-d', '-', '='>, 'a=b' | 'c=d'>>
+  type test8 = Expect<
+    Equal<Replace<'a-b+c', '-' | '+', '='>, 'a=b+c' | 'a-b=c'>
+  >
+  type test9 = Expect<Equal<Replace<'a-b', '-', '=' | '+'>, 'a=b' | 'a+b'>>
+  type test10 = Expect<Equal<Replace<'-a-', '-', '='>, '=a-'>>
 }
 
 namespace ReplacementPatternTests {

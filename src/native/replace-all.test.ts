@@ -19,6 +19,13 @@ namespace TypeTests {
   type test7 = Expect<
     Equal<ReplaceAll<'a-b-c' | 'd-e-f', '-', '='>, 'a=b=c' | 'd=e=f'>
   >
+  type test8 = Expect<
+    Equal<ReplaceAll<'a-b+c', '-' | '+', '='>, 'a=b+c' | 'a-b=c'>
+  >
+  type test9 = Expect<
+    Equal<ReplaceAll<'a-b-c', '-', '=' | '+'>, 'a=b=c' | 'a+b+c'>
+  >
+  type test10 = Expect<Equal<ReplaceAll<'-a-', '-', '='>, '=a='>>
 }
 
 namespace ReplacementPatternTests {

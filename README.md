@@ -261,6 +261,8 @@ const fractional = charAt(str, 6.5)
 
 Like the native method, an index that is negative or at/after the string's length gives an empty string. An index that isn't a whole-number literal from -999 to 999, such as a `number`, `6.5` or `1000`, gives `string`.
 
+_Note: see [Positions and indices](#positions-and-indices) in Known limitations._
+
 ### concat
 
 This function is a strongly-typed counterpart of `String.prototype.concat`.
@@ -404,6 +406,8 @@ const withEmptyLookup = replace(str, '', '>')
 
 A replacement with a `$$`, `$&`, `` $` `` or `$'` pattern works as in the native method, and so does an empty lookup, but the type is then `string`. Any other `$`, such as a lone `$` or `$1`, is plain text for a string lookup and keeps the exact type.
 
+_Note: see [Replacement patterns and empty lookups](#replacement-patterns-and-empty-lookups) in Known limitations._
+
 ### replaceAll
 
 This function is a strongly-typed counterpart of `String.prototype.replaceAll`.
@@ -427,6 +431,8 @@ const withEmptyLookup = replaceAll('abc', '', '-')
 ```
 
 A replacement with a `$$`, `$&`, `` $` `` or `$'` pattern works as in the native method, and so does an empty lookup, but the type is then `string`. Any other `$`, such as a lone `$` or `$1`, is plain text for a string lookup and keeps the exact type.
+
+_Note: see [Replacement patterns and empty lookups](#replacement-patterns-and-empty-lookups) in Known limitations._
 
 _Note: the type resolves up to 998 matches in a single sentence; past that, widen the sentence to `string` to avoid a compile error. See [Known limitations](#known-limitations)._
 
@@ -949,6 +955,8 @@ const result = replaceKeys(data, 'o', 'a')
 //    ^ { 'hellaWorld': { 'fooBar': 'baz' } }
 ```
 
+_Note: when `replace` gives `string` for the lookup or the replacement, the result has `string` keys. See [Replacement patterns and empty lookups](#replacement-patterns-and-empty-lookups) in Known limitations._
+
 ## Strongly-typed deep transformation of objects
 
 ### deepCamelKeys
@@ -1227,7 +1235,8 @@ TypeScript has an internal limit on how deeply it can evaluate recursive types. 
 | `split` / `Split` | ≤ 999 pieces (≤ 998 chars with an empty delimiter) | Compile error (TS2589) |
 | `length` / `Length` | ≤ 998 chars | Compile error (TS2589) |
 | `padStart` / `PadStart`, `padEnd` / `PadEnd` | string ≤ 998 chars and target length ≤ 999, whatever the padding | Compile error (TS2589) |
-| `charAt` / `CharAt`, `truncate` / `Truncate`, `slice` / `Slice` with a negative index | string ≤ 998 chars | Compile error (TS2589) |
+| `charAt` / `CharAt` with an index of 0 or more, `truncate` / `Truncate` with a length of 0 or more | string ≤ 998 chars | Compile error (TS2589) |
+| `slice` / `Slice` with a negative index or an index of 999 | string ≤ 998 chars | Compile error (TS2589) |
 | `endsWith` / `EndsWith` | text ≤ 999 chars without a position; position ≤ 998 with one, at any text length | Compile error (TS2589); a position of 1000 or more gives `boolean` |
 | `startsWith` / `StartsWith`, `includes` / `Includes` | search ≤ 998 chars (`startsWith`); position ≤ 998 | Compile error (TS2589); a position of 1000 or more gives `boolean` |
 
@@ -1260,7 +1269,7 @@ const largeIndex = slice('abcde', 1000)
 
 The text and the search must be string literals, or unions of them, for an exact result. A union of searches is checked member by member, so `includes('abc', search)` with `search: 'a' | 'x'` is `boolean`. A branded whole number such as `1 & { __brand: 'id' }` counts as a branded number, except on TypeScript 5.0, where it reads as the plain literal.
 
-The index of `charAt` and the maximum length of `truncate` follow the `slice` column: exact for a whole-number literal from -999 to 999, `string` for anything else. The target length of `padStart` and `padEnd` is the exception: a fraction such as `1.5` doesn't compile (TS2589).
+The index of `charAt` and the maximum length of `truncate` follow the `slice` column: exact for a whole-number literal from -999 to 999, `string` for anything else. They differ in one row: an enum member gives `string`. The target length of `padStart` and `padEnd` is the exception: a positive fraction such as `1.5` doesn't compile (TS2589).
 
 `endsWith` passed through a generic wrapper loses its exact result: with `wrap` typed `<A extends unknown[], R>(fn: (...args: A) => R) => (...args: A) => R`, `wrap(endsWith)('abc', 'c')` is `boolean`. `includes` and `startsWith` keep theirs.
 
