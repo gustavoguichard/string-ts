@@ -256,10 +256,10 @@ const outOfRange = charAt(str, 11)
 const negative = charAt(str, -1)
 //    ^ ''
 const fractional = charAt(str, 6.5)
-//    ^ 'w'
+//    ^ string
 ```
 
-Like the native method, an index that is negative or at/after the string's length gives an empty string, and a non-integer index is truncated toward zero.
+Like the native method, an index that is negative or at/after the string's length gives an empty string. An index that isn't a whole-number literal from -999 to 999, such as a `number`, `6.5` or `1000`, gives `string`.
 
 ### concat
 
@@ -397,12 +397,12 @@ const result = replace(str, '-', ' ')
 const looselyTypedResult = replace(str, /-/, ' ')
 //    ^ string
 const withPattern = replace(str, '-', '[$&]')
-//    ^ 'hello[-]world-'
+//    ^ string
 const withEmptyLookup = replace(str, '', '>')
-//    ^ '>hello-world-'
+//    ^ string
 ```
 
-The `$$`, `$&`, `` $` `` and `$'` replacement patterns are interpreted at the type level, just like the native method does with a string lookup.
+A replacement with a `$$`, `$&`, `` $` `` or `$'` pattern works as in the native method, and so does an empty lookup, but the type is then `string`. Any other `$`, such as a lone `$` or `$1`, is plain text for a string lookup and keeps the exact type.
 
 ### replaceAll
 
@@ -421,12 +421,12 @@ const result = replaceAll(str, '-', ' ')
 const looselyTypedResult = replaceAll(str, /-/g, ' ')
 //    ^ string
 const withPattern = replaceAll(str, '-', '[$&]')
-//    ^ 'hello[-]world[-]'
+//    ^ string
 const withEmptyLookup = replaceAll('abc', '', '-')
-//    ^ '-a-b-c-'
+//    ^ string
 ```
 
-The `$$`, `$&`, `` $` `` and `$'` replacement patterns are interpreted at the type level, just like the native method does with a string lookup.
+A replacement with a `$$`, `$&`, `` $` `` or `$'` pattern works as in the native method, and so does an empty lookup, but the type is then `string`. Any other `$`, such as a lone `$` or `$1`, is plain text for a string lookup and keeps the exact type.
 
 _Note: the type resolves up to 998 matches in a single sentence; past that, widen the sentence to `string` to avoid a compile error. See [Known limitations](#known-limitations)._
 
@@ -803,15 +803,19 @@ const noRoom = truncate(str, 2)
 
 When the maximum length is smaller than the omission there is no room for the sentence, so only the omission is returned.
 
-A non-integer maximum length is rounded down. Unions are truncated member by member, so the result holds every possible outcome:
+Unions are truncated member by member, so the result holds every possible outcome:
 
 ```ts
-const fractional = truncate(str, 8.5)
-//    ^ '-20so...'
-
 declare const greeting: 'Hello' | 'Hello, world'
 const short = truncate(greeting, 5)
 //    ^ 'Hello' | 'He...'
+```
+
+A maximum length that isn't a whole-number literal from -999 to 999, such as a `number`, `8.5` or `1000`, gives `string`:
+
+```ts
+const fractional = truncate(str, 8.5)
+//    ^ string
 ```
 
 ### words
@@ -1217,7 +1221,7 @@ TypeScript has an internal limit on how deeply it can evaluate recursive types. 
 | Function / Type | Exact-literal limit | Behaviour beyond limit |
 |---|---|---|
 | `repeat` / `Repeat` | count ≤ 45 | Returns `string` |
-| `replaceAll` / `ReplaceAll` | ≤ 998 matches (≤ 998 chars with an empty lookup) | Compile error (TS2589) |
+| `replaceAll` / `ReplaceAll` | ≤ 998 matches | Compile error (TS2589) |
 | `padStart` / `PadStart` | padding ≤ 45 chars | Returns `` `${string}<original>` `` |
 | `padEnd` / `PadEnd` | padding ≤ 45 chars | Returns `` `<original>${string}` `` |
 | `split` / `Split` | ≤ 999 pieces (≤ 998 chars with an empty delimiter) | Compile error (TS2589) |
@@ -1256,7 +1260,22 @@ const largeIndex = slice('abcde', 1000)
 
 The text and the search must be string literals, or unions of them, for an exact result. A union of searches is checked member by member, so `includes('abc', search)` with `search: 'a' | 'x'` is `boolean`. A branded whole number such as `1 & { __brand: 'id' }` counts as a branded number, except on TypeScript 5.0, where it reads as the plain literal.
 
+The index of `charAt` and the maximum length of `truncate` follow the `slice` column: exact for a whole-number literal from -999 to 999, `string` for anything else. The target length of `padStart` and `padEnd` is the exception: a fraction such as `1.5` doesn't compile (TS2589).
+
 `endsWith` passed through a generic wrapper loses its exact result: with `wrap` typed `<A extends unknown[], R>(fn: (...args: A) => R) => (...args: A) => R`, `wrap(endsWith)('abc', 'c')` is `boolean`. `includes` and `startsWith` keep theirs.
+
+### Replacement patterns and empty lookups
+
+`replace` and `replaceAll` give `string` when the lookup is an empty string, or when the replacement has one of the `$$`, `$&`, `` $` `` and `$'` patterns. `replaceKeys` then gives an object with `string` keys.
+
+```ts
+const doubled = replaceAll('a-b-c', '-', '$&$&')
+//    ^ string
+const spaced = replaceAll('abc', '', '-')
+//    ^ string
+const price = replace('10 USD', ' USD', '$')
+//    ^ '10$'
+```
 
 ### Type guards that can't decide
 
