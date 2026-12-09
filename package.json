@@ -8,7 +8,7 @@
     "build": "tsup ./src/index.ts --format esm,cjs --dts --treeshake && tsx scripts/generate-entrypoints.mts",
     "dev": "tsup ./src/index.ts --format esm,cjs --watch --dts",
     "lint": "node_modules/.bin/biome check --write --error-on-warnings",
-    "tsc": "tsc --noEmit",
+    "tsc": "tsc --noEmit && tsc --project tsconfig.null-checks-off.json",
     "tsc:dist": "tsc --project tsconfig.dist.json",
     "test": "vitest run"
   },

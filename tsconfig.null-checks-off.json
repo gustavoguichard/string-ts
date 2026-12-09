@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "src/internal/types.d.ts",
+    "src/native/index.d.ts",
+    "src/native/null-checks-off.test.ts"
+  ],
+  "compilerOptions": {
+    "noEmit": true,
+    "strictNullChecks": false
+  }
+}
