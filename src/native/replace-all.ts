@@ -1,44 +1,29 @@
 import type { IsStringLiteral } from '../internal/literals.js'
-import type { ApplyReplacementPatterns } from '../internal/replacement.js'
+import type { ReplacementPattern } from '../internal/replacement.js'
 
 type ReplaceAllLiteral<
   sentence extends string,
   lookup extends string,
   replacement extends string,
-  before extends string = '',
   result extends string = '',
 > = sentence extends `${infer rest}${lookup}${infer rest2}`
   ? ReplaceAllLiteral<
       rest2,
       lookup,
       replacement,
-      `${before}${rest}${lookup}`,
-      `${result}${rest}${ApplyReplacementPatterns<replacement, lookup, `${before}${rest}`, rest2>}`
+      `${result}${rest}${replacement}`
     >
   : `${result}${sentence}`
 
-type ReplaceAllEmptyLookup<
-  sentence extends string,
-  replacement extends string,
-  before extends string = '',
-  result extends string = '',
-> = sentence extends `${infer char}${infer rest}`
-  ? ReplaceAllEmptyLookup<
-      rest,
-      replacement,
-      `${before}${char}`,
-      `${result}${ApplyReplacementPatterns<replacement, '', before, sentence>}${char}`
-    >
-  : `${result}${ApplyReplacementPatterns<replacement, '', before, ''>}`
-
 /**
  * Replaces all the occurrences of a string with another string.
- * An empty lookup matches before every character and at the end of the sentence, so the replacement is inserted at each of those positions, like the native method does.
+ * An empty lookup, or a replacement with a `$$`, `$&`, `` $` `` or `$'` pattern, gives `string`.
  * The literal is resolved for up to 998 matches in a sentence; beyond that TypeScript reports the type as excessively deep.
  * sentence: The sentence to replace.
  * lookup: The lookup string to be replaced.
  * replacement: The replacement string.
- * @example ReplaceAll<'abc', '', '-'> // '-a-b-c-'
+ * @example ReplaceAll<'a-b-c', '-', '='> // 'a=b=c'
+ * @example ReplaceAll<'a-b-c', '-', '$&$&'> // string
  */
 export type ReplaceAll<
   sentence extends string,
@@ -46,11 +31,11 @@ export type ReplaceAll<
   replacement extends string = '',
 > = lookup extends string
   ? IsStringLiteral<lookup | sentence | replacement> extends true
-    ? replacement extends string
-      ? lookup extends ''
-        ? ReplaceAllEmptyLookup<sentence, replacement>
+    ? lookup extends ''
+      ? string
+      : replacement extends ReplacementPattern
+        ? string
         : ReplaceAllLiteral<sentence, lookup, replacement>
-      : never
     : string
   : string // Regex used, can't preserve literal
 
@@ -58,8 +43,8 @@ export type ReplaceAll<
  * A strongly-typed version of `String.prototype.replaceAll`.
  * @param sentence the sentence to replace.
  * @param lookup the lookup string to be replaced. A string lookup is matched literally in every runtime, including the polyfill for runtimes older than ES2021. A RegExp lookup needs the `g` flag.
- * @param replacement the replacement string.
- * @returns the replaced string in both type level and runtime.
+ * @param replacement the replacement string. Its `$$`, `$&`, `` $` `` and `$'` patterns work as in the native method, and the type is then `string`.
+ * @returns the replaced string in both type level and runtime. The type is `string` for an empty lookup.
  * @throws a TypeError when the lookup is a RegExp without the `g` flag, as the native method does.
  * @example replaceAll('hello world', 'l', '1') // 'he11o wor1d'
  */

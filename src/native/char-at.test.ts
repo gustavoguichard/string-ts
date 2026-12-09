@@ -33,18 +33,21 @@ namespace UnionTests {
   type test8 = Expect<Equal<CharAt<'ab' | 'xyz', 1 | 2>, 'b' | '' | 'y' | 'z'>>
 }
 
-namespace NonIntegerIndexTests {
-  type test1 = Expect<Equal<CharAt<'abc', 1.5>, 'b'>>
-  type test2 = Expect<Equal<CharAt<'abc', 2.9>, 'c'>>
-  type test3 = Expect<Equal<CharAt<'abc', 3.5>, ''>>
-  type test4 = Expect<Equal<CharAt<'abc', 0.5>, 'a'>>
-  type test5 = Expect<Equal<CharAt<'abc', -0.5>, 'a'>>
-  type test6 = Expect<Equal<CharAt<'abc', -1.5>, ''>>
-  type test7 = Expect<Equal<CharAt<'abc', 1e-7>, 'a'>>
-  type test8 = Expect<Equal<CharAt<'abc', -1e-7>, 'a'>>
-  type test9 = Expect<Equal<CharAt<'abc', 1e21>, ''>>
-  type test10 = Expect<Equal<CharAt<'abc', -1e21>, ''>>
-  type test11 = Expect<Equal<CharAt<'', 0.5>, ''>>
+namespace RareIndexTests {
+  type test1 = Expect<Equal<CharAt<'abc', 1.5>, string>>
+  type test2 = Expect<Equal<CharAt<'abc', 3.5>, string>>
+  type test3 = Expect<Equal<CharAt<'abc', -0.5>, string>>
+  type test4 = Expect<Equal<CharAt<'abc', -1.5>, string>>
+  type test5 = Expect<Equal<CharAt<'abc', 1e-7>, string>>
+  type test6 = Expect<Equal<CharAt<'abc', 1e21>, string>>
+  type test7 = Expect<Equal<CharAt<'abc', -1e21>, string>>
+  type test8 = Expect<Equal<CharAt<'', 0.5>, string>>
+  type test9 = Expect<Equal<CharAt<'abc', 999>, ''>>
+  type test10 = Expect<Equal<CharAt<'abc', -999>, ''>>
+  type test11 = Expect<Equal<CharAt<'abc', 1000>, string>>
+  type test12 = Expect<Equal<CharAt<'abc', -1000>, string>>
+  type test13 = Expect<Equal<CharAt<'abc', 10000>, string>>
+  type test14 = Expect<Equal<CharAt<'abc', 1 | 1.5>, string>>
 }
 
 describe('charAt', () => {
@@ -78,15 +81,19 @@ describe('charAt', () => {
     type test = Expect<Equal<typeof result, ''>>
   })
 
-  test('should truncate a non-integer index', () => {
+  test('should give a string for an index that is not a whole-number literal from -999 to 999', () => {
     const data = 'some nice string'
-    const result = charAt(data, 5.7)
-    expect(result).toEqual('n')
-    type test1 = Expect<Equal<typeof result, 'n'>>
+    const fractional = charAt(data, 5.7)
+    expect(fractional).toEqual('n')
+    type test1 = Expect<Equal<typeof fractional, string>>
 
     const negative = charAt(data, -0.5)
     expect(negative).toEqual('s')
-    type test2 = Expect<Equal<typeof negative, 's'>>
+    type test2 = Expect<Equal<typeof negative, string>>
+
+    const large = charAt(data, 1000)
+    expect(large).toEqual('')
+    type test3 = Expect<Equal<typeof large, string>>
   })
 
   test('should resolve each member of a union of strings and of indices', () => {

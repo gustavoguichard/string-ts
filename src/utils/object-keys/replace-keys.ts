@@ -3,6 +3,7 @@ import { transformKeys } from './transform-keys.js'
 
 /**
  * Shallowly transforms the keys of a Record with `replace`.
+ * The keys are `string` when `Replace` is, as with an empty lookup or a `$&` replacement pattern.
  * T: the type of the Record to transform.
  */
 export type ReplaceKeys<
@@ -20,7 +21,8 @@ export type ReplaceKeys<
  * @param lookup the lookup string to be replaced.
  * @param replacement the replacement string.
  * @returns the transformed object.
- * @example replaceKeys({ 'foo-bar': { 'fizz-buzz': true } }, 'f', 'b') // { booBar: { 'fizz-buz': true } }
+ * @example replaceKeys({ 'foo-bar': { 'fizz-buzz': true } }, 'f', 'b') // { 'boo-bar': { 'fizz-buzz': true } }
+ * @example replaceKeys({ 'foo-bar': 1 }, '-', '$&$&') // { 'foo--bar': 1 }, typed { [x: string]: 1 }
  */
 export function replaceKeys<
   T,

@@ -1,13 +1,14 @@
 import type { IsStringLiteral } from '../internal/literals.js'
-import type { ApplyReplacementPatterns } from '../internal/replacement.js'
+import type { ReplacementPattern } from '../internal/replacement.js'
 
 /**
  * Replaces the first occurrence of a string with another string.
- * An empty lookup matches at the start of the sentence, so the replacement is inserted there, like the native method does.
+ * An empty lookup, or a replacement with a `$$`, `$&`, `` $` `` or `$'` pattern, gives `string`.
  * sentence: The sentence to replace.
  * lookup: The lookup string to be replaced.
  * replacement: The replacement string.
- * @example Replace<'abc', '', '-'> // '-abc'
+ * @example Replace<'a-b-c', '-', '='> // 'a=b-c'
+ * @example Replace<'a-b-c', '-', '$&$&'> // string
  */
 export type Replace<
   sentence extends string,
@@ -16,20 +17,20 @@ export type Replace<
 > = lookup extends string
   ? IsStringLiteral<lookup | sentence | replacement> extends true
     ? lookup extends ''
-      ? sentence extends string
-        ? `${ApplyReplacementPatterns<replacement, '', '', sentence>}${sentence}`
-        : never
-      : sentence extends `${infer rest}${lookup}${infer rest2}`
-        ? `${rest}${ApplyReplacementPatterns<replacement, lookup, rest, rest2>}${rest2}`
-        : sentence
+      ? string
+      : replacement extends ReplacementPattern
+        ? string
+        : sentence extends `${infer rest}${lookup}${infer rest2}`
+          ? `${rest}${replacement}${rest2}`
+          : sentence
     : string
   : string // Regex used, can't preserve literal
 /**
  * A strongly-typed version of `String.prototype.replace`.
  * @param sentence the sentence to replace.
  * @param lookup the lookup string to be replaced.
- * @param replacement the replacement string.
- * @returns the replaced string in both type level and runtime.
+ * @param replacement the replacement string. Its `$$`, `$&`, `` $` `` and `$'` patterns work as in the native method, and the type is then `string`.
+ * @returns the replaced string in both type level and runtime. The type is `string` for an empty lookup.
  * @example replace('hello world', 'l', '1') // 'he1lo world'
  */
 export function replace<
