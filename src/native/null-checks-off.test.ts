@@ -1,7 +1,22 @@
-import { type EndsWith, endsWith, endsWithGuard } from './ends-with.js'
-import { type Includes, includes, includesGuard } from './includes.js'
+import {
+  type EndsWith,
+  endsWith,
+  endsWithGuard,
+  type WhenEndsWith,
+} from './ends-with.js'
+import {
+  type Includes,
+  includes,
+  includesGuard,
+  type WhenIncludes,
+} from './includes.js'
 import { type Slice, slice } from './slice.js'
-import { type StartsWith, startsWith, startsWithGuard } from './starts-with.js'
+import {
+  type StartsWith,
+  startsWith,
+  startsWithGuard,
+  type WhenStartsWith,
+} from './starts-with.js'
 
 namespace TypeTests {
   type test1 = Expect<Equal<EndsWith<'abc', 'c'>, true>>
@@ -18,6 +33,13 @@ namespace TypeTests {
   type test12 = Expect<Equal<Slice<'abcde', 1, 3>, 'bc'>>
   type test13 = Expect<Equal<Slice<'abcde', 1, -1>, 'bcd'>>
   type test14 = Expect<Equal<Slice<'ab' | 'abc', 1>, 'b' | 'bc'>>
+  type test15 = Expect<Equal<WhenIncludes<'abc' | 'xbz', 'a', 1>, never>>
+  type test16 = Expect<
+    Equal<WhenStartsWith<'abc' | 'xbz', 'b', 1>, 'abc' | 'xbz'>
+  >
+  type test17 = Expect<
+    Equal<WhenEndsWith<'abc' | 'xbz', 'b', 2>, 'abc' | 'xbz'>
+  >
 }
 
 describe('with or without strictNullChecks', () => {
@@ -43,6 +65,16 @@ describe('with or without strictNullChecks', () => {
     test('narrows both branches as a guard', () => {
       const text = 'abc' as 'abc' | 'xyz'
       if (endsWithGuard(text, 'c')) {
+        type test = Expect<Equal<typeof text, 'abc'>>
+        expect(text).toBe('abc')
+      } else {
+        type test = Expect<Equal<typeof text, 'xyz'>>
+        expect.unreachable()
+      }
+    })
+    test('narrows both branches as a guard with a position', () => {
+      const text = 'abc' as 'abc' | 'xyz'
+      if (endsWithGuard(text, 'a', 1)) {
         type test = Expect<Equal<typeof text, 'abc'>>
         expect(text).toBe('abc')
       } else {
@@ -81,6 +113,16 @@ describe('with or without strictNullChecks', () => {
         expect.unreachable()
       }
     })
+    test('narrows both branches as a guard with a position', () => {
+      const text = 'abc' as 'abc' | 'xyz'
+      if (includesGuard(text, 'b', 1)) {
+        type test = Expect<Equal<typeof text, 'abc'>>
+        expect(text).toBe('abc')
+      } else {
+        type test = Expect<Equal<typeof text, 'xyz'>>
+        expect.unreachable()
+      }
+    })
   })
 
   describe('startsWith', () => {
@@ -105,6 +147,16 @@ describe('with or without strictNullChecks', () => {
     test('narrows both branches as a guard', () => {
       const text = 'abc' as 'abc' | 'xyz'
       if (startsWithGuard(text, 'a')) {
+        type test = Expect<Equal<typeof text, 'abc'>>
+        expect(text).toBe('abc')
+      } else {
+        type test = Expect<Equal<typeof text, 'xyz'>>
+        expect.unreachable()
+      }
+    })
+    test('narrows both branches as a guard with a position', () => {
+      const text = 'abc' as 'abc' | 'xyz'
+      if (startsWithGuard(text, 'b', 1)) {
         type test = Expect<Equal<typeof text, 'abc'>>
         expect(text).toBe('abc')
       } else {
