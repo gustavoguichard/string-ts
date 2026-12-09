@@ -20,10 +20,3 @@ export type ConstantCase<T extends string> = Uppercase<
 export function constantCase<T extends string>(str: T): ConstantCase<T> {
   return toUpperCase(delimiterCase(removeApostrophe(str), '_'))
 }
-
-/**
- * @deprecated
- * Use `constantCase` instead.
- * Read more about the deprecation [here](https://github.com/gustavoguichard/string-ts/issues/44).
- */
-export const toConstantCase = constantCase

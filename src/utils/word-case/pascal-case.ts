@@ -21,10 +21,3 @@ export type PascalCase<T extends string> = Join<
 export function pascalCase<T extends string>(str: T): PascalCase<T> {
   return join(pascalCaseAll(words(removeApostrophe(str))))
 }
-
-/**
- * @deprecated
- * Use `pascalCase` instead.
- * Read more about the deprecation [here](https://github.com/gustavoguichard/string-ts/issues/44).
- */
-export const toPascalCase = pascalCase

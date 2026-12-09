@@ -14,10 +14,3 @@ export type TitleCase<T extends string> = DelimiterCase<PascalCase<T>, ' '>
 export function titleCase<T extends string>(str: T): TitleCase<T> {
   return delimiterCase(pascalCase(str), ' ')
 }
-
-/**
- * @deprecated
- * Use `titleCase` instead.
- * Read more about the deprecation [here](https://github.com/gustavoguichard/string-ts/issues/44).
- */
-export const toTitleCase = titleCase

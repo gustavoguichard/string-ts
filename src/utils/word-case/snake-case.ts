@@ -20,10 +20,3 @@ export type SnakeCase<T extends string> = Lowercase<
 export function snakeCase<T extends string>(str: T): SnakeCase<T> {
   return toLowerCase(delimiterCase(removeApostrophe(str), '_'))
 }
-
-/**
- * @deprecated
- * Use `snakeCase` instead.
- * Read more about the deprecation [here](https://github.com/gustavoguichard/string-ts/issues/44).
- */
-export const toSnakeCase = snakeCase
