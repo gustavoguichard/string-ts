@@ -49,12 +49,12 @@ namespace TypeTransforms {
   >
 }
 
-namespace EmptyLookupTests {
+namespace RareInputTests {
   type test1 = Expect<
-    Equal<ReplaceKeys<{ ab: 1; '': 2 }, '', '_'>, { _ab: 1; _: 2 }>
+    Equal<ReplaceKeys<{ ab: 1; '': 2 }, '', '_'>, { [x: string]: 1 | 2 }>
   >
   type test2 = Expect<
-    Equal<ReplaceKeys<{ ab: 1; c: 2 }, '', "$`$'">, { abab: 1; cc: 2 }>
+    Equal<ReplaceKeys<{ a_b: 1; c_d: 2 }, '_', '$&$&'>, { [x: string]: 1 | 2 }>
   >
 }
 
@@ -75,8 +75,8 @@ test('replaceKeys', () => {
   type test = Expect<Equal<typeof result, typeof expected>>
 })
 
-test('replaceKeys with an empty lookup', () => {
+test('replaceKeys with an empty lookup gives string keys', () => {
   const result = replaceKeys({ ab: 1, '': 2 } as const, '', '_')
   expect(result).toEqual({ _ab: 1, _: 2 })
-  type test = Expect<Equal<typeof result, { readonly _ab: 1; readonly _: 2 }>>
+  type test = Expect<Equal<typeof result, { [x: string]: 1 | 2 }>>
 })

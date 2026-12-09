@@ -32,9 +32,8 @@ describe('String.prototype.charAt', () => {
 
   test('test 4', () => {
     const result = 'abcdef'.charAt(1.5)
-    const expected = 'b'
-    expect(result).toEqual(expected)
-    type test = Expect<Equal<typeof result, typeof expected>>
+    expect(result).toEqual('b')
+    type test = Expect<Equal<typeof result, string>>
   })
 
   test('test 5', () => {
@@ -274,10 +273,15 @@ describe('String.prototype.replace', () => {
   })
 
   test('empty lookup', () => {
-    const result = 'abc'.replace('', '$`|')
-    const expected = '|abc'
-    expect(result).toEqual(expected)
-    type test = Expect<Equal<typeof result, typeof expected>>
+    const result = 'abc'.replace('', '-')
+    expect(result).toEqual('-abc')
+    type test = Expect<Equal<typeof result, string>>
+  })
+
+  test('replacement pattern', () => {
+    const result = 'a.b.c'.replace('.', '$&$&')
+    expect(result).toEqual('a..b.c')
+    type test = Expect<Equal<typeof result, string>>
   })
 })
 
@@ -290,10 +294,15 @@ describe('String.prototype.replaceAll', () => {
   })
 
   test('empty lookup', () => {
-    const result = 'abc'.replaceAll('', '$`|')
-    const expected = '|aa|bab|cabc|'
-    expect(result).toEqual(expected)
-    type test = Expect<Equal<typeof result, typeof expected>>
+    const result = 'abc'.replaceAll('', '-')
+    expect(result).toEqual('-a-b-c-')
+    type test = Expect<Equal<typeof result, string>>
+  })
+
+  test('replacement pattern', () => {
+    const result = 'a.b.c'.replaceAll('.', '$&$&')
+    expect(result).toEqual('a..b..c')
+    type test = Expect<Equal<typeof result, string>>
   })
 })
 

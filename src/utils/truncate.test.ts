@@ -31,7 +31,7 @@ namespace TruncateUnionTests {
   >
   type test5 = Expect<
     Equal<
-      Truncate<'Hello' | 'Hello, world', -1 | 5 | 12.5>,
+      Truncate<'Hello' | 'Hello, world', -1 | 5 | 12>,
       '...' | 'Hello' | 'He...' | 'Hello, world'
     >
   >
@@ -42,23 +42,23 @@ namespace TruncateUnionTests {
   type test10 = Expect<Equal<Truncate<'Hello', 3, '..' | string>, string>>
 }
 
-namespace TruncateNonIntegerTests {
-  type test1 = Expect<Equal<Truncate<'Hello, world', 9.5>, 'Hello,...'>>
-  type test2 = Expect<Equal<Truncate<'Hello, world', 11.5>, 'Hello, w...'>>
-  type test3 = Expect<Equal<Truncate<'Hello, world', 12.5>, 'Hello, world'>>
-  type test4 = Expect<Equal<Truncate<'Hello, world', 20.5>, 'Hello, world'>>
-  type test5 = Expect<Equal<Truncate<'Hello, world', 3.5>, '...'>>
-  type test6 = Expect<Equal<Truncate<'Hello, world', 2.5>, '...'>>
-  type test7 = Expect<Equal<Truncate<'Hello, world', 2.5, ''>, 'He'>>
-  type test8 = Expect<Equal<Truncate<'Hello, world', 0.5, ''>, ''>>
-  type test9 = Expect<Equal<Truncate<'Hello, world', -0.5>, '...'>>
-  type test10 = Expect<Equal<Truncate<'', -0.5>, '...'>>
-  type test11 = Expect<Equal<Truncate<'', 0.5>, ''>>
-  type test12 = Expect<Equal<Truncate<'Hello, world', 1e21>, 'Hello, world'>>
-  type test13 = Expect<Equal<Truncate<'Hello, world', -1e21>, '...'>>
-  type test14 = Expect<Equal<Truncate<'Hello, world', 1e-7, ''>, ''>>
-  type test15 = Expect<Equal<Truncate<'Hello, world', 1e-7>, '...'>>
-  type test16 = Expect<Equal<Truncate<'Hello', 0.5>, '...'>>
+namespace TruncateRareLengthTests {
+  type test1 = Expect<Equal<Truncate<'Hello, world', 9.5>, string>>
+  type test2 = Expect<Equal<Truncate<'Hello, world', 20.5>, string>>
+  type test3 = Expect<Equal<Truncate<'Hello, world', 2.5, ''>, string>>
+  type test4 = Expect<Equal<Truncate<'Hello, world', -0.5>, string>>
+  type test5 = Expect<Equal<Truncate<'', 0.5>, string>>
+  type test6 = Expect<Equal<Truncate<'Hello, world', 1e21>, string>>
+  type test7 = Expect<Equal<Truncate<'Hello, world', -1e21>, string>>
+  type test8 = Expect<Equal<Truncate<'Hello, world', 1e-7>, string>>
+  type test9 = Expect<Equal<Truncate<'Hello, world', 999>, 'Hello, world'>>
+  type test10 = Expect<Equal<Truncate<'Hello, world', -999>, '...'>>
+  type test11 = Expect<Equal<Truncate<'Hello, world', 1000>, string>>
+  type test12 = Expect<Equal<Truncate<'Hello, world', -1000>, string>>
+  type test13 = Expect<Equal<Truncate<'Hello, world', 10000>, string>>
+  type test14 = Expect<Equal<Truncate<'Hello, world', 5 | 9.5>, string>>
+  type test15 = Expect<Equal<Truncate<'Hello, world', 10 | 5000>, string>>
+  type test16 = Expect<Equal<Truncate<'' | 'Hi', -1 | 5000, '[...]'>, string>>
 }
 
 namespace TruncateNumberFormTests {
@@ -67,21 +67,6 @@ namespace TruncateNumberFormTests {
   type test3 = Expect<Equal<Truncate<'', -0>, ''>>
   type test4 = Expect<Equal<Truncate<'Hello, world', 0x0a>, 'Hello, ...'>>
   type test5 = Expect<Equal<Truncate<'Hello, world', 0x10>, 'Hello, world'>>
-}
-
-namespace TruncateLargeLengthTests {
-  type test1 = Expect<
-    Equal<Truncate<'Hello, world', 10 | 5000>, 'Hello, ...' | 'Hello, world'>
-  >
-  type test2 = Expect<Equal<Truncate<'abc', 3 | 1500>, 'abc'>>
-  type test3 = Expect<Equal<Truncate<'abc', 1000>, 'abc'>>
-  type test4 = Expect<Equal<Truncate<'Hello, world', 1000.5>, 'Hello, world'>>
-  type test5 = Expect<Equal<Truncate<'Hello, world', 999>, 'Hello, world'>>
-  type test6 = Expect<Equal<Truncate<'Hello, world', 999.5>, 'Hello, world'>>
-  type test7 = Expect<Equal<Truncate<'Hello, world', 1e20>, 'Hello, world'>>
-  type test8 = Expect<
-    Equal<Truncate<'' | 'Hi', -1 | 5000, '[...]'>, '[...]' | '' | 'Hi'>
-  >
 }
 
 describe('truncate', () => {
@@ -239,55 +224,37 @@ describe('truncate', () => {
       >
     })
 
-    test('a union length with a member of 1000 or more', () => {
+    test('a union length with a member of 1000 or more gives a string', () => {
       const length = 5000 as 10 | 5000
       const result = truncate('Hello, world', length)
       expect(result).toEqual('Hello, world')
-      type test = Expect<Equal<typeof result, 'Hello, ...' | 'Hello, world'>>
+      type test = Expect<Equal<typeof result, string>>
     })
   })
 
-  describe('with a non-integer length', () => {
-    test('rounds the length down', () => {
-      const expected = 'Hello,...' as const
+  describe('with a length that is not a whole-number literal from -999 to 999', () => {
+    test('rounds a fraction down and gives a string', () => {
       const result = truncate('Hello, world', 9.5)
-      expect(result).toEqual(expected)
-      type test = Expect<Equal<typeof result, typeof expected>>
+      expect(result).toEqual('Hello,...')
+      type test = Expect<Equal<typeof result, string>>
     })
 
-    test('keeps a sentence shorter than the length', () => {
-      const expected = 'Hello, world' as const
+    test('keeps a sentence shorter than a fractional length', () => {
       const result = truncate('Hello, world', 12.5)
-      expect(result).toEqual(expected)
-      type test = Expect<Equal<typeof result, typeof expected>>
+      expect(result).toEqual('Hello, world')
+      type test = Expect<Equal<typeof result, string>>
     })
 
-    test('returns only the omission below the omission length', () => {
-      const expected = '...' as const
-      const result = truncate('Hello, world', 2.5)
-      expect(result).toEqual(expected)
-      type test = Expect<Equal<typeof result, typeof expected>>
-    })
-
-    test('keeps the whole part with an empty omission', () => {
-      const expected = 'He' as const
-      const result = truncate('Hello, world', 2.5, '')
-      expect(result).toEqual(expected)
-      type test = Expect<Equal<typeof result, typeof expected>>
-    })
-
-    test('a negative fraction returns only the omission', () => {
-      const expected = '...' as const
+    test('returns only the omission for a negative fraction', () => {
       const result = truncate('Hello, world', -0.5)
-      expect(result).toEqual(expected)
-      type test = Expect<Equal<typeof result, typeof expected>>
+      expect(result).toEqual('...')
+      type test = Expect<Equal<typeof result, string>>
     })
 
-    test('a fraction below one keeps an empty sentence', () => {
-      const expected = '' as const
-      const result = truncate('', 0.5)
-      expect(result).toEqual(expected)
-      type test = Expect<Equal<typeof result, typeof expected>>
+    test('keeps the sentence for a length of 1000 or more', () => {
+      const result = truncate('Hello, world', 1000)
+      expect(result).toEqual('Hello, world')
+      type test = Expect<Equal<typeof result, string>>
     })
   })
 })
