@@ -21,17 +21,17 @@ export type Slice<
 > = [unknown] extends [T]
   ? string
   : T extends unknown
-    ? endIndex extends number
-      ? number extends Math.Index<startIndex | endIndex>
+    ? endIndex extends undefined
+      ? number extends Math.Index<startIndex>
+        ? string
+        : _SliceStart<T, _ClampIndex<T, Math.Index<startIndex>>>
+      : number extends Math.Index<startIndex | (endIndex & number)>
         ? string
         : _Slice<
             T,
             _ClampIndex<T, Math.Index<startIndex>>,
-            _ClampIndex<T, Math.Index<endIndex>>
+            _ClampIndex<T, Math.Index<endIndex & number>>
           >
-      : number extends Math.Index<startIndex>
-        ? string
-        : _SliceStart<T, _ClampIndex<T, Math.Index<startIndex>>>
     : never
 
 type _ClampIndex<T extends string, index extends number> = index extends unknown
