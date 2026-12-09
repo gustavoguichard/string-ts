@@ -102,6 +102,8 @@ We have tested it with build tools like Webpack, Vite, Rollup, etc.
 
 `string-ts` currently only works on TypeScript v5+.
 
+The types are written and tested with `strict` on. They give the same results with `strictNullChecks` off, except where the input is `null` or `undefined`, which have no type of their own in that mode. For example, a position or index passed as an explicit `undefined` gives the wide type (`boolean` for `includes`, `startsWith` and `endsWith`, `string` for `slice`) instead of the result for an omitted one.
+
 See also: [Known limitations](#known-limitations).
 
 ## 🪄 Native String Method Overrides
